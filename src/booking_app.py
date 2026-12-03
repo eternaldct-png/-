@@ -17,6 +17,7 @@ persona/booking_config.yaml で変更できる — コード変更なしで別�
 
 環境変数（Render などで設定）:
   FLASK_SECRET_KEY            セッション用秘密鍵
+  MANAGER_PASSWORD            /manager のログインパスワード
   DATABASE_URL                Supabase の接続 URI（永続化に必要。未設定時はファイル）
   GOOGLE_SERVICE_ACCOUNT_JSON Google サービスアカウントの JSON キー
   GOOGLE_CALENDAR_ID          同期先カレンダー ID
@@ -25,12 +26,16 @@ persona/booking_config.yaml で変更できる — コード変更なしで別�
   REMINDER_SECRET             /tasks/send-reminders の認証トークン
                               （未設定時は AVAILABILITY_PASSWORD を使用）
 """
+import hmac
 import os
+import re
 import sys
 import json
 import uuid
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from threading import Lock
+from time import monotonic
 
 from flask import Flask, request, jsonify, session
 
@@ -39,7 +44,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 import line_messaging
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", os.urandom(24))
+flask_secret_key = os.environ.get("FLASK_SECRET_KEY")
+app.secret_key = flask_secret_key or os.urandom(24)
+app.config.update(
+    SESSION_COOKIE_SECURE=bool(flask_secret_key),
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
 
 AVAILABILITY_PASSWORD = os.environ.get("AVAILABILITY_PASSWORD", "ETERNALLOVE")
 
@@ -669,6 +680,118 @@ def api_storage_status():
     })
 
 
+# ── API: 面談の月カレンダー ──────────────────────────────────────
+
+MANAGER_PASSWORD_UNSET = "管理者パスワードが未設定です"
+MANAGER_LOGIN_WINDOW = 10 * 60
+MANAGER_LOGIN_FAILURE_LIMIT = 5
+MANAGER_LOGIN_BLOCK = 15 * 60
+_manager_login_attempts = {}
+_manager_login_lock = Lock()
+
+
+def is_manager_authed():
+    return bool(session.get("manager_ok") and os.environ.get("MANAGER_PASSWORD"))
+
+
+@app.after_request
+def protect_manager_responses(response):
+    if request.path in ("/manager", "/api/manager") or request.path.startswith(
+        ("/manager/", "/api/manager/")
+    ):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex"
+    return response
+
+
+@app.route("/api/manager/me")
+def api_manager_me():
+    return jsonify({"authed": is_manager_authed()})
+
+
+@app.route("/api/manager/login", methods=["POST"])
+def api_manager_login():
+    expected = os.environ.get("MANAGER_PASSWORD")
+    if not expected:
+        return jsonify({"error": MANAGER_PASSWORD_UNSET}), 401
+
+    data = request.get_json(silent=True)
+    password = data.get("password") if isinstance(data, dict) else None
+    ip = request.remote_addr
+    if os.environ.get("RENDER") == "true":
+        # Render の公開エッジが上書きするクライアント IP を使う。
+        ip = request.headers.get("CF-Connecting-IP") or ip
+    blocked_message = "ログイン試行が多すぎます。時間をおいて再試行してください"
+
+    with _manager_login_lock:
+        now = monotonic()
+        cutoff = now - MANAGER_LOGIN_WINDOW
+        expired = [
+            address for address, (failures, blocked_until) in _manager_login_attempts.items()
+            if blocked_until <= now and failures[-1] <= cutoff
+        ]
+        for address in expired:
+            del _manager_login_attempts[address]
+
+        failures, blocked_until = _manager_login_attempts.get(ip, ([], 0))
+        if blocked_until > now:
+            return jsonify({"error": blocked_message}), 429
+
+        if isinstance(password, str) and hmac.compare_digest(
+            password.encode("utf-8", "surrogatepass"), expected.encode("utf-8", "surrogatepass")
+        ):
+            session["manager_ok"] = True
+            return jsonify({"ok": True})
+
+        failures = [failed_at for failed_at in failures if failed_at > cutoff]
+        failures.append(now)
+        if len(failures) > MANAGER_LOGIN_FAILURE_LIMIT:
+            _manager_login_attempts[ip] = (failures, now + MANAGER_LOGIN_BLOCK)
+            return jsonify({"error": blocked_message}), 429
+        _manager_login_attempts[ip] = (failures, 0)
+    return jsonify({"error": "パスワードが違います"}), 401
+
+
+@app.route("/api/manager/logout", methods=["POST"])
+def api_manager_logout():
+    session.pop("manager_ok", None)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/manager/bookings")
+def api_manager_bookings():
+    if not is_manager_authed():
+        return jsonify({"error": "unauthorized"}), 401
+    month = request.args.get("month", "")
+    if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", month) or month.startswith("0000"):
+        return jsonify({"error": "month は YYYY-MM 形式で指定してください"}), 400
+
+    month_rows = []
+    for row in load_bookings():
+        slot = datetime.fromisoformat(row["slot"]).astimezone(JST)
+        if slot.date().isoformat().startswith(f"{month}-"):
+            month_rows.append((slot, row))
+    month_rows.sort(key=lambda entry: entry[0])
+
+    bookings = []
+    by_member = dict.fromkeys(ALL_PEOPLE, 0)
+    for slot, row in month_rows:
+        date = slot.date().isoformat()
+        start = slot.strftime("%H:%M")
+        end = slot_end_iso(date, start).split("T", 1)[1][:5]
+        member = row["member"]
+        by_member[member] = by_member.get(member, 0) + 1
+        bookings.append({
+            "id": row["id"],
+            "member": member,
+            "date": date,
+            "start": start,
+            "end": end,
+            "guest_name": row["guest_name"],
+        })
+    return jsonify({"bookings": bookings, "total": len(bookings), "by_member": by_member})
+
+
 # ── API: 空き時間登録 ────────────────────────────────────────────
 
 @app.route("/api/availability")
@@ -1059,6 +1182,10 @@ select.fi, input.fi {
   width: 36px; height: 36px; border-radius: 10px; font-size: 20px; cursor: pointer;
   display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0;
 }
+.header-link {
+  color: var(--accent-light); font-size: 11px; white-space: nowrap;
+  padding: 10px 0;
+}
 .day-label { font-size: 15px; font-weight: 700; }
 .hour-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .hour-btn {
@@ -1093,6 +1220,7 @@ select.fi, input.fi {
 }
 .handle { width: 38px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
 .sheet-title { font-size: 17px; font-weight: 700; margin-bottom: 14px; }
+#manager-login-error:empty { display: none; }
 .btn-row { display: flex; gap: 10px; margin-top: 6px; }
 .toast {
   position: fixed; bottom: calc(24px + var(--safe-bottom)); left: 50%;
@@ -1217,6 +1345,7 @@ AVAILABILITY_HTML = """<!DOCTYPE html>
     <div class="header-title">空き時間登録</div>
     <div class="header-sub">タップで選択 → 完了で登録</div>
   </div>
+  <a class="header-link" href="/manager" onclick="return goTo('/manager')">月カレンダー</a>
   <button class="back-btn" onclick="doLogout()" title="ログアウト">🔒</button>
 </div>
 <div class="wrap">
@@ -1463,6 +1592,345 @@ checkAuth();
 </html>
 """
 
+MANAGER_HTML = """<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>面談の月カレンダー</title>
+<style>__CSS__</style>
+</head>
+<body>
+__MANAGER_CONTENT__
+<div class="toast" id="toast" role="status"></div>
+<div class="nav-loading" id="nav-loading">
+  <div class="spinner"></div>
+  <div class="nav-loading-text">しばらくお待ちください…</div>
+</div>
+<script>
+__TOAST_JS__
+__NAV_JS__
+__MANAGER_JS__
+</script>
+</body>
+</html>
+"""
+
+MANAGER_LOGIN_HTML = """
+<div class="overlay open">
+  <form class="sheet" id="manager-login">
+    <div class="handle"></div>
+    <h1 class="sheet-title">パスワードを入力してください</h1>
+    <input type="password" class="fi" id="f-pw" placeholder="パスワード"
+           aria-label="パスワード" autocomplete="current-password" required>
+    <p class="card-sub" id="manager-login-error" role="alert">__LOGIN_ERROR__</p>
+    <div class="btn-row"><button class="btn-pri" type="submit">入る</button></div>
+  </form>
+</div>
+"""
+
+MANAGER_LOGIN_JS = """
+const form = document.getElementById('manager-login');
+const password = document.getElementById('f-pw');
+const error = document.getElementById('manager-login-error');
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = form.querySelector('button');
+  button.disabled = true;
+  error.textContent = '';
+  try {
+    const response = await fetch('/api/manager/login', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({password: password.value}),
+    });
+    if (response.ok) {
+      showNavLoading();
+      location.reload();
+      return;
+    }
+    const data = await response.json();
+    error.textContent = data.error;
+    password.select();
+  } catch {
+    error.textContent = '通信エラーが発生しました';
+  } finally {
+    button.disabled = false;
+  }
+});
+"""
+
+MANAGER_CALENDAR_CSS = """
+.manager-wrap { max-width: 1140px; padding-inline: 12px; }
+.manager-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+.manager-actions .btn-sec { width: auto; white-space: nowrap; padding: 8px 12px; }
+.manager-actions .fi { margin-bottom: 0; min-width: 0; font-size: 16px; }
+.month-summary { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; margin-bottom: 12px; }
+.month-summary span { display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+.month-summary span::before {
+  content: ''; width: 7px; height: 7px; flex-shrink: 0;
+  background: var(--member-color); border-radius: 50%;
+}
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.month-weekday { text-align: center; font-size: 12px; padding: 3px 0; }
+.month-day {
+  color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; min-height: 52px; padding: 5px; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  font: inherit; font-size: 13px;
+}
+.month-day[aria-pressed="true"] { border-color: var(--accent-light); background: var(--surface3); }
+.month-day:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 1px; }
+.month-date { min-width: 22px; min-height: 22px; display: grid; place-items: center; }
+.month-day[aria-current="date"] .month-date { background: var(--accent2); border-radius: 50%; color: white; font-weight: 700; }
+.month-count { font-size: 10px; background: var(--surface3); border-radius: 6px; padding: 1px 3px; }
+.month-event {
+  display: none; border-inline-start: 3px solid var(--member-color);
+  padding-inline-start: 4px; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere;
+}
+.day-details { margin-top: 14px; }
+.day-details .card-sub { margin: 6px 0 0; }
+.day-bookings { list-style: none; }
+.day-booking {
+  display: grid; gap: 2px 8px; padding: 4px 8px; margin-top: 10px; font-size: 14px;
+  border-inline-start: 3px solid var(--member-color); overflow-wrap: anywhere;
+}
+.day-booking time { font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) {
+  .month-grid { gap: 5px; }
+  .month-day { min-height: 76px; }
+  .month-count { display: none; }
+  .month-event { display: block; }
+  .day-booking { grid-template-columns: auto 1fr; }
+}
+"""
+
+MANAGER_CALENDAR_HTML = """
+<header class="header">
+  <a class="back-btn" href="/availability" onclick="return goTo('/availability')" aria-label="空き時間登録へ戻る">‹</a>
+  <div class="header-icon" aria-hidden="true">📅</div>
+  <div class="header-info"><h1 class="header-title">面談の月カレンダー</h1></div>
+  <button type="button" class="back-btn" id="manager-logout" aria-label="ログアウト" title="ログアウト">🔒</button>
+</header>
+<main class="wrap manager-wrap" id="manager-calendar">
+  <div class="day-nav">
+    <button type="button" class="day-btn" id="prev-month" aria-label="前月">‹</button>
+    <h2 class="day-label" id="month-label" aria-live="polite"></h2>
+    <button type="button" class="day-btn" id="next-month" aria-label="翌月">›</button>
+  </div>
+  <div class="manager-actions">
+    <button type="button" class="btn-sec" id="this-month">今月</button>
+    <select class="fi" id="manager-member" aria-label="担当者"><option value="">全員</option></select>
+  </div>
+  <p class="card-sub" id="month-status" role="status"></p>
+  <div class="month-summary" id="month-summary"></div>
+  <div class="month-grid" id="month-grid" aria-label="月カレンダー"></div>
+  <section class="card day-details" id="day-details" aria-live="polite" hidden>
+    <h2 class="card-title" id="detail-date"></h2>
+    <p class="card-sub" id="detail-empty">この日の予約はありません</p>
+    <ul class="day-bookings" id="day-bookings"></ul>
+  </section>
+</main>
+"""
+
+MANAGER_CALENDAR_JS = """
+const calendar = document.getElementById('manager-calendar');
+const monthLabel = document.getElementById('month-label');
+const previous = document.getElementById('prev-month');
+const next = document.getElementById('next-month');
+const member = document.getElementById('manager-member');
+const monthStatus = document.getElementById('month-status');
+const summary = document.getElementById('month-summary');
+const grid = document.getElementById('month-grid');
+const details = document.getElementById('day-details');
+const weekdays = ['日','月','火','水','木','金','土'];
+const jstDate = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Tokyo'});
+const today = jstDate.format(new Date());
+const memberColors = new Map();
+let month = today.slice(0, 7);
+let selectedDate = today;
+let selectedButton = null;
+let bookingsByDate = new Map();
+let requestId = 0;
+
+function coloredElement(tag, className, bookingMember) {
+  const element = document.createElement(tag);
+  element.className = className;
+  if (!memberColors.has(bookingMember)) {
+    const hue = Math.round((256 + memberColors.size * 137.5) % 360);
+    memberColors.set(bookingMember, `hsl(${hue} 75% 68%)`);
+  }
+  element.style.setProperty('--member-color', memberColors.get(bookingMember));
+  return element;
+}
+
+function renderSummary(data) {
+  const selectedMember = member.value;
+  member.replaceChildren(new Option('全員', ''));
+  const total = document.createElement('strong');
+  total.textContent = `月合計 ${data.total}件`;
+  summary.replaceChildren(total);
+  for (const [name, count] of Object.entries(data.by_member)) {
+    member.add(new Option(name, name));
+    const countLabel = coloredElement('span', '', name);
+    countLabel.textContent = `${name} ${count}件`;
+    summary.append(countLabel);
+  }
+  member.value = Object.hasOwn(data.by_member, selectedMember) ? selectedMember : '';
+}
+
+function bookingsFor(date) {
+  const bookings = bookingsByDate.get(date) || [];
+  return member.value ? bookings.filter(booking => booking.member === member.value) : bookings;
+}
+
+function renderDayDetails() {
+  details.hidden = !selectedDate;
+  if (!selectedDate) return;
+  const date = new Date(selectedDate + 'T00:00:00Z');
+  document.getElementById('detail-date').textContent =
+    `${date.getUTCMonth() + 1}月${date.getUTCDate()}日（${weekdays[date.getUTCDay()]}）`;
+  const bookings = bookingsFor(selectedDate);
+  document.getElementById('detail-empty').hidden = bookings.length > 0;
+  const list = document.getElementById('day-bookings');
+  list.replaceChildren();
+  for (const booking of bookings) {
+    const item = coloredElement('li', 'day-booking', booking.member);
+    const time = document.createElement('time');
+    time.textContent = `${booking.start}–${booking.end}`;
+    const names = document.createElement('span');
+    names.textContent = `${booking.guest_name} × ${booking.member}`;
+    item.append(time, names);
+    list.append(item);
+  }
+}
+
+function renderCalendar() {
+  grid.replaceChildren();
+  selectedButton = null;
+  for (const weekday of weekdays) {
+    const heading = document.createElement('span');
+    heading.className = 'month-weekday';
+    heading.textContent = weekday;
+    grid.append(heading);
+  }
+  const first = new Date(month + '-01T00:00:00Z');
+  for (let cell = 0; cell < first.getUTCDay(); cell++) {
+    grid.append(document.createElement('span'));
+  }
+  const last = new Date(first);
+  last.setUTCMonth(first.getUTCMonth() + 1, 0);
+  for (let day = 1; day <= last.getUTCDate(); day++) {
+    const date = month + '-' + String(day).padStart(2, '0');
+    const bookings = bookingsFor(date);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'month-day';
+    button.setAttribute('aria-pressed', String(date === selectedDate));
+    button.setAttribute('aria-label', `${first.getUTCMonth() + 1}月${day}日 ${bookings.length}件`);
+    if (date === today) button.setAttribute('aria-current', 'date');
+    if (date === selectedDate) selectedButton = button;
+    const dateLabel = document.createElement('span');
+    dateLabel.className = 'month-date';
+    dateLabel.textContent = day;
+    button.append(dateLabel);
+    if (bookings.length) {
+      const count = document.createElement('span');
+      count.className = 'month-count';
+      count.textContent = `${bookings.length}件`;
+      button.append(count);
+    }
+    for (const booking of bookings) {
+      const event = coloredElement('span', 'month-event', booking.member);
+      event.textContent = `${booking.start} ${booking.guest_name}×${booking.member}`;
+      button.append(event);
+    }
+    button.addEventListener('click', () => {
+      selectedButton?.setAttribute('aria-pressed', 'false');
+      selectedButton = button;
+      button.setAttribute('aria-pressed', 'true');
+      selectedDate = date;
+      renderDayDetails();
+    });
+    grid.append(button);
+  }
+  renderDayDetails();
+}
+
+async function loadMonth() {
+  const id = ++requestId;
+  const [year, monthNumber] = month.split('-').map(Number);
+  monthLabel.textContent = `${year}年${monthNumber}月`;
+  previous.disabled = month === '0001-01';
+  next.disabled = month === '9999-12';
+  member.disabled = true;
+  summary.replaceChildren();
+  grid.replaceChildren();
+  details.hidden = true;
+  monthStatus.textContent = '読み込み中…';
+  try {
+    const response = await fetch('/api/manager/bookings?month=' + month);
+    if (id !== requestId) return;
+    if (response.status === 401) {
+      location.reload();
+      return;
+    }
+    if (!response.ok) throw new Error('bookings');
+    const data = await response.json();
+    if (id !== requestId) return;
+    bookingsByDate = new Map();
+    for (const booking of data.bookings) {
+      if (!bookingsByDate.has(booking.date)) bookingsByDate.set(booking.date, []);
+      bookingsByDate.get(booking.date).push(booking);
+    }
+    renderSummary(data);
+    renderCalendar();
+    member.disabled = false;
+    monthStatus.textContent = '';
+  } catch {
+    if (id === requestId) monthStatus.textContent = '予約を読み込めませんでした';
+  }
+}
+
+function showMonth(date) {
+  month = date;
+  selectedDate = today.startsWith(month + '-') ? today : '';
+  loadMonth();
+}
+
+function moveMonth(offset) {
+  const first = new Date(month + '-01T00:00:00Z');
+  first.setUTCMonth(first.getUTCMonth() + offset);
+  showMonth(first.toISOString().slice(0, 7));
+}
+
+previous.addEventListener('click', () => moveMonth(-1));
+next.addEventListener('click', () => moveMonth(1));
+document.getElementById('this-month').addEventListener('click', () => showMonth(today.slice(0, 7)));
+member.addEventListener('change', renderCalendar);
+document.getElementById('manager-logout').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const response = await fetch('/api/manager/logout', {method: 'POST'});
+    if (!response.ok) throw new Error('logout');
+    calendar.hidden = true;
+    location.reload();
+  } catch {
+    toast('ログアウトできませんでした');
+    button.disabled = false;
+  }
+});
+window.addEventListener('pagehide', event => {
+  if (event.persisted) calendar.hidden = true;
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+loadMonth();
+"""
+
+
 BOOK_HTML = """<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -1688,6 +2156,26 @@ def availability_page():
             .replace("__PERSON_OPTIONS__", options)
             .replace("__TOAST_JS__", TOAST_JS)
             .replace("__NAV_JS__", NAV_JS))
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
+@app.route("/manager")
+def manager_page():
+    if is_manager_authed():
+        content = MANAGER_CALENDAR_HTML
+        script = MANAGER_CALENDAR_JS
+        css = CSS + MANAGER_CALENDAR_CSS
+    else:
+        error = "" if os.environ.get("MANAGER_PASSWORD") else MANAGER_PASSWORD_UNSET
+        content = MANAGER_LOGIN_HTML.replace("__LOGIN_ERROR__", error)
+        script = MANAGER_LOGIN_JS
+        css = CSS
+    html = (MANAGER_HTML
+            .replace("__CSS__", css)
+            .replace("__MANAGER_CONTENT__", content)
+            .replace("__TOAST_JS__", TOAST_JS)
+            .replace("__NAV_JS__", NAV_JS)
+            .replace("__MANAGER_JS__", script))
     return html, 200, {"Content-Type": "text/html; charset=utf-8"}
 
 
