@@ -789,7 +789,56 @@ def api_manager_bookings():
             "end": end,
             "guest_name": row["guest_name"],
         })
-    return jsonify({"bookings": bookings, "total": len(bookings), "by_member": by_member})
+    return jsonify({
+        "bookings": bookings,
+        "total": len(bookings),
+        "by_member": by_member,
+        "discord_events": manager_discord_events(month),
+    })
+
+
+def manager_discord_events(month):
+    """その月にかかるDiscordイベントを日付ごとに並べる（表示だけ。予約枠は塞がない）。"""
+    year, month_number = map(int, month.split("-"))
+    first = datetime(year, month_number, 1, tzinfo=JST)
+    following = (first + timedelta(days=32)).replace(day=1)
+    try:
+        from google_calendar import list_discord_events
+        raw_events = list_discord_events(first.isoformat(), following.isoformat())
+    except Exception:
+        return []
+
+    entries = []
+    for event in raw_events:
+        start, end = event.get("start") or {}, event.get("end") or {}
+        try:
+            if start.get("date"):
+                day = datetime.strptime(start["date"], "%Y-%m-%d").date()
+                last = (datetime.strptime(end["date"], "%Y-%m-%d").date() - timedelta(days=1)
+                        if end.get("date") else day)
+                start_label = end_label = ""
+            else:
+                start_dt = datetime.fromisoformat(start["dateTime"].replace("Z", "+00:00")).astimezone(JST)
+                end_dt = (datetime.fromisoformat(end["dateTime"].replace("Z", "+00:00")).astimezone(JST)
+                          if end.get("dateTime") else start_dt)
+                day, last = start_dt.date(), start_dt.date()
+                start_label, end_label = start_dt.strftime("%H:%M"), end_dt.strftime("%H:%M")
+        except (KeyError, ValueError, TypeError):
+            continue
+        last = max(day, min(last, day + timedelta(days=31)))
+        current = day
+        while current <= last:
+            date = current.isoformat()
+            if date.startswith(f"{month}-"):
+                entries.append({
+                    "date": date,
+                    "start": start_label,
+                    "end": end_label,
+                    "title": event.get("title") or "(無題)",
+                })
+            current += timedelta(days=1)
+    entries.sort(key=lambda entry: (entry["date"], entry["start"] or "00:00", entry["title"]))
+    return entries
 
 
 # ── API: 空き時間登録 ────────────────────────────────────────────
@@ -1696,6 +1745,8 @@ MANAGER_CALENDAR_CSS = """
   border-inline-start: 3px solid var(--member-color); overflow-wrap: anywhere;
 }
 .day-booking time { font-size: 13px; font-variant-numeric: tabular-nums; }
+.month-event.discord, .day-booking.discord { --member-color: #5865f2; font-style: italic; }
+.discord-tag { font-size: 11px; color: var(--text-muted, inherit); opacity: .8; }
 @media (min-width: 768px) {
   .month-grid { gap: 5px; }
   .month-day { min-height: 76px; }
@@ -1727,7 +1778,7 @@ MANAGER_CALENDAR_HTML = """
   <div class="month-grid" id="month-grid" aria-label="月カレンダー"></div>
   <section class="card day-details" id="day-details" aria-live="polite" hidden>
     <h2 class="card-title" id="detail-date"></h2>
-    <p class="card-sub" id="detail-empty">この日の予約はありません</p>
+    <p class="card-sub" id="detail-empty">この日の予約・Discordの予定はありません</p>
     <ul class="day-bookings" id="day-bookings"></ul>
   </section>
 </main>
@@ -1751,6 +1802,7 @@ let month = today.slice(0, 7);
 let selectedDate = today;
 let selectedButton = null;
 let bookingsByDate = new Map();
+let discordByDate = new Map();
 let requestId = 0;
 
 function coloredElement(tag, className, bookingMember) {
@@ -1791,9 +1843,23 @@ function renderDayDetails() {
   document.getElementById('detail-date').textContent =
     `${date.getUTCMonth() + 1}月${date.getUTCDate()}日（${weekdays[date.getUTCDay()]}）`;
   const bookings = bookingsFor(selectedDate);
-  document.getElementById('detail-empty').hidden = bookings.length > 0;
+  const discordEvents = discordByDate.get(selectedDate) || [];
+  document.getElementById('detail-empty').hidden = bookings.length + discordEvents.length > 0;
   const list = document.getElementById('day-bookings');
   list.replaceChildren();
+  for (const event of discordEvents) {
+    const item = document.createElement('li');
+    item.className = 'day-booking discord';
+    const time = document.createElement('time');
+    time.textContent = event.start ? `${event.start}–${event.end}` : '終日';
+    const names = document.createElement('span');
+    const tag = document.createElement('span');
+    tag.className = 'discord-tag';
+    tag.textContent = 'Discord ';
+    names.append(tag, event.title);
+    item.append(time, names);
+    list.append(item);
+  }
   for (const booking of bookings) {
     const item = coloredElement('li', 'day-booking', booking.member);
     const time = document.createElement('time');
@@ -1827,7 +1893,9 @@ function renderCalendar() {
     button.type = 'button';
     button.className = 'month-day';
     button.setAttribute('aria-pressed', String(date === selectedDate));
-    button.setAttribute('aria-label', `${first.getUTCMonth() + 1}月${day}日 ${bookings.length}件`);
+    const discordCount = (discordByDate.get(date) || []).length;
+    button.setAttribute('aria-label', `${first.getUTCMonth() + 1}月${day}日 ${bookings.length}件`
+      + (discordCount ? ` Discordの予定${discordCount}件` : ''));
     if (date === today) button.setAttribute('aria-current', 'date');
     if (date === selectedDate) selectedButton = button;
     const dateLabel = document.createElement('span');
@@ -1839,6 +1907,12 @@ function renderCalendar() {
       count.className = 'month-count';
       count.textContent = `${bookings.length}件`;
       button.append(count);
+    }
+    for (const discordEvent of discordByDate.get(date) || []) {
+      const event = document.createElement('span');
+      event.className = 'month-event discord';
+      event.textContent = `${discordEvent.start || '終日'} ${discordEvent.title}`;
+      button.append(event);
     }
     for (const booking of bookings) {
       const event = coloredElement('span', 'month-event', booking.member);
@@ -1882,6 +1956,11 @@ async function loadMonth() {
     for (const booking of data.bookings) {
       if (!bookingsByDate.has(booking.date)) bookingsByDate.set(booking.date, []);
       bookingsByDate.get(booking.date).push(booking);
+    }
+    discordByDate = new Map();
+    for (const event of data.discord_events || []) {
+      if (!discordByDate.has(event.date)) discordByDate.set(event.date, []);
+      discordByDate.get(event.date).push(event);
     }
     renderSummary(data);
     renderCalendar();

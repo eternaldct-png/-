@@ -165,3 +165,43 @@ def test_manager_headers_and_navigation(client, manager_password):
     ):
         assert response.headers["Cache-Control"] == "no-store"
         assert response.headers["X-Robots-Tag"] == "noindex"
+
+
+def test_bookings_include_discord_events_for_display_only(
+    client, booking_app, manager_password, monkeypatch,
+):
+    import google_calendar
+
+    calls = []
+
+    def fake_list(time_min, time_max):
+        calls.append((time_min, time_max))
+        return [
+            {"id": "a", "title": "定例ミーティング",
+             "start": {"dateTime": "2026-12-03T11:00:00Z"},
+             "end": {"dateTime": "2026-12-03T12:00:00Z"}},
+            {"id": "b", "title": "年末合宿",
+             "start": {"date": "2026-12-30"}, "end": {"date": "2027-01-02"}},
+            {"id": "c", "title": "壊れた予定", "start": {}, "end": {}},
+        ]
+
+    monkeypatch.setattr(google_calendar, "list_discord_events", fake_list)
+    assert login(client, manager_password).status_code == 200
+    data = client.get("/api/manager/bookings?month=2026-12").json
+
+    assert calls == [("2026-12-01T00:00:00+09:00", "2027-01-01T00:00:00+09:00")]
+    assert data["discord_events"] == [
+        {"date": "2026-12-03", "start": "20:00", "end": "21:00", "title": "定例ミーティング"},
+        {"date": "2026-12-30", "start": "", "end": "", "title": "年末合宿"},
+        {"date": "2026-12-31", "start": "", "end": "", "title": "年末合宿"},
+    ]
+    # 表示だけなので予約件数には数えない
+    assert data["total"] == 0
+
+
+def test_discord_events_empty_when_calendar_not_configured(monkeypatch):
+    import google_calendar
+
+    monkeypatch.delenv("DISCORD_EVENTS_CALENDAR_ID", raising=False)
+    assert google_calendar.list_discord_events(
+        "2026-12-01T00:00:00+09:00", "2027-01-01T00:00:00+09:00") == []

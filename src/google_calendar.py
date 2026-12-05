@@ -6,9 +6,14 @@ Setup:
   3. Render に環境変数を設定:
        GOOGLE_SERVICE_ACCOUNT_JSON = <JSON キーの内容をそのまま>
        GOOGLE_CALENDAR_ID          = <カレンダーID（省略時: primary）>
+  4. （任意）Discordのイベントを /manager に表示するには:
+       DISCORD_EVENTS_CALENDAR_ID  = <Discord同期botが書き込むカレンダーID>
+     そのカレンダーを同じサービスアカウントに「予定の表示（すべての予定の詳細）」以上で共有する。
 """
 import os
 import json
+from threading import Lock
+from time import monotonic
 
 
 def _get_service():
@@ -115,3 +120,71 @@ def sync_delete(google_event_id):
         return True
     except Exception:
         return False
+
+
+# ── Discordイベント（Discord同期botが書き込んだ予定）の読み取り ──────────
+
+_DISCORD_CACHE_TTL = 300  # 秒。マネージャー画面を開くたびにAPIを叩かないため
+_discord_cache = {}
+_discord_cache_lock = Lock()
+
+
+def _discord_calendar_id():
+    return os.environ.get("DISCORD_EVENTS_CALENDAR_ID", "").strip()
+
+
+def list_discord_events(time_min, time_max):
+    """Discord同期botが入れた予定を返す（表示専用）。
+
+    time_min / time_max は RFC3339 文字列。未設定・失敗時は空リスト。
+    繰り返し予定は1回ずつに展開して返す。
+    """
+    calendar_id = _discord_calendar_id()
+    if not calendar_id:
+        return []
+    key = (calendar_id, time_min, time_max)
+    now = monotonic()
+    with _discord_cache_lock:
+        cached = _discord_cache.get(key)
+        if cached and now - cached[0] < _DISCORD_CACHE_TTL:
+            return cached[1]
+
+    service = _get_service()
+    if not service:
+        return []
+    items = []
+    page_token = None
+    try:
+        while True:
+            result = service.events().list(
+                calendarId=calendar_id,
+                timeMin=time_min,
+                timeMax=time_max,
+                privateExtendedProperty="discordSync=1",
+                singleEvents=True,
+                orderBy="startTime",
+                maxResults=250,
+                pageToken=page_token,
+            ).execute()
+            items.extend(result.get("items", []))
+            page_token = result.get("nextPageToken")
+            if not page_token:
+                break
+    except Exception:
+        return []
+
+    events = [
+        {
+            "id": item.get("id"),
+            "title": item.get("summary") or "(無題)",
+            "start": item.get("start", {}),
+            "end": item.get("end", {}),
+        }
+        for item in items
+        if item.get("status") != "cancelled"
+    ]
+    with _discord_cache_lock:
+        if len(_discord_cache) > 24:
+            _discord_cache.clear()
+        _discord_cache[key] = (now, events)
+    return events

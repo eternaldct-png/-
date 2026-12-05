@@ -67,6 +67,9 @@ services:
         sync: false          # Google サービスアカウントの JSON キー（Google Calendar 同期用）
       - key: GOOGLE_CALENDAR_ID
         sync: false          # eternal.d.c.t@gmail.com と共有したカレンダー ID
+      - key: DISCORD_EVENTS_CALENDAR_ID
+        sync: false          # Discord同期botが書き込むカレンダー ID（任意。/manager にDiscordの予定を表示するだけ）
+                             # そのカレンダーを上のサービスアカウントに「予定の表示」以上で共有する
       - key: LINE_CHANNEL_ACCESS_TOKEN
         sync: false          # LINE Messaging API チャネルアクセストークン（LINE通知に必要・任意）
       - key: LINE_CHANNEL_SECRET
