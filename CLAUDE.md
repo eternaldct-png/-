@@ -399,6 +399,18 @@ Claude Code のサブエージェント20人（5部署×4人）。共通の前�
 
 ---
 
+## Muse Video 2 のプロンプト（.claude/skills/muse-video-prompt）
+
+Meta の動画生成AI「Muse Video 2」用のプロンプトを書くスキル。「Museで動画を作りたい」「Muse用のプロンプトを書いて」と頼まれたら使う。
+Meta 公式のプロンプトの書き方ガイド（https://dev.meta.ai/docs/skills/muse-video-2-guide.md）に沿って、秒割り・参照画像の役割・無音/セリフ・画面の文字をそろえ、
+コピペできるプロンプト・添付する素材の一覧・作った後の確認リストを出す。
+
+- 使い方は3通り: **Muse アプリに貼る（既定・無料枠）** / Higgsfield の `muse_video_2_0`（クレジット。生成する前に必ず見積もりを出してユーザーの了承をもらう） / Meta API・fal（1秒 $0.08）。
+- 日本語の発音・口の動きがずれるという報告があるので、セリフと日本語テロップは編集で入れる（声は Ootto）のが基本。
+- モデルが2026年12月16日に出たばかりなので、仕様・料金・無料枠が変わったらスキルを直す。
+
+---
+
 ## キキトメ — 会議ノート（tools/meeting_notes、自分のPCで動かす）
 
 既存のAI会議ノートサービスのコア機能を Replica スキル（recon → architect → design → build → test → entrepreneur → brand）で
