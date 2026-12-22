@@ -419,3 +419,21 @@ Claude Code のサブエージェント20人（5部署×4人）。共通の前�
   AI費用の表示と月の上限 / 動作チェック / 話者の1行ずつ修正とAI推定 / 録音前の同意・操作の記録・録音の保存日数 /
   10秒ごとの途中保存と復旧・無音警告・通知 / やることの根拠照合（要確認）・よく出る言葉・小さい声モード / マイク選択・会議室モード
 - テスト: `python3 -m pytest tests/test_meeting_notes.py`、E2E は `bash tools/meeting_notes/e2e/run.sh`（偽の Claude/Whisper、Playwright）
+
+---
+
+## 🔒 DomoAI（画像・動画生成）のルール: リラックスモードのみ・クレジット使用禁止
+
+代表の指示（2026-12-22）。DomoAI で画像・動画を作るときは、**すべてリラックスモードを使い、クレジットは使わない**。
+
+- DomoAI の接続ツール（MCP）は `FAST`（クレジット消費）しか選べない（2026-12-22 確認）。
+  そのため **MCP の生成ツール（`create`・`animate`・`text_to_video`・`reference_to_video`・`image_editing`・`text_to_speech` など）は実行しない**。
+  使ってよいのは、残高・モデル一覧・見積もり（`plan_creation`）・状態確認など、クレジットを使わないものだけ。
+- 進め方: Claude が英語の指示文・モデル・秒数・縦横比を用意する → 代表が DomoAI のサイトで **Relax** を選び、消費クレジットが0の表示を確認して生成する → 結果を見て Claude が指示文を直す。
+- 動画は DomoAI 2.6 を基本にする（4〜15秒・縦型・音声つき）。
+- リラックス対応モデル（第三者の記事による情報。公式では未確認なので、サイトの画面で確かめる）:
+  - 対応: 動画 DomoAI 2.6 / 2.5 / 2.4.1、画像 DomoAI Image 2.5・GPT Image 2.6 / 2.5 / 2・Nano Banana 2.1 / Pro
+  - 非対応: Seedance・Kling・MiniMax
+  - 未確認: Video to Video（アニメ化）・Character to Video（動きの転写）・Talking Avatar（口パク）
+- MCP に `RELAX` が追加されたら、消費0を見積もりで確かめたうえで、代表に確認してから使う。
+- クレジットを使うのは、代表がその都度はっきり指示したときだけ。
