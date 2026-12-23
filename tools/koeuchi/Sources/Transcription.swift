@@ -8,13 +8,39 @@ struct KoeuchiError: LocalizedError {
 }
 
 enum Transcription {
-    static func makeTranscriber(live: Bool) async throws -> SpeechTranscriber {
-        guard SpeechTranscriber.isAvailable,
-              let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "ja-JP"))
-        else { throw KoeuchiError("このMacでは標準の日本語文字起こしが使えません") }
-        return SpeechTranscriber(
-            locale: locale, transcriptionOptions: [],
-            reportingOptions: live ? [.volatileResults, .fastResults] : [], attributeOptions: [])
+    /// 新しい高速エンジンを優先し、使えない Mac では音声入力用のエンジンに切り替える。
+    static func makeTranscriber(live: Bool) async throws -> any SpeechModule {
+        let japanese = Locale(identifier: "ja-JP")
+        if SpeechTranscriber.isAvailable,
+           let locale = await SpeechTranscriber.supportedLocale(equivalentTo: japanese) {
+            return SpeechTranscriber(
+                locale: locale, transcriptionOptions: [],
+                reportingOptions: live ? [.volatileResults, .fastResults] : [], attributeOptions: [])
+        }
+        if let locale = await DictationTranscriber.supportedLocale(equivalentTo: japanese) {
+            return DictationTranscriber(
+                locale: locale, contentHints: [], transcriptionOptions: [.punctuation],
+                reportingOptions: live ? [.volatileResults] : [], attributeOptions: [])
+        }
+        throw KoeuchiError("このMacでは標準の日本語文字起こしが使えません")
+    }
+
+    /// 認識結果をつなげて返す。途中経過は onPartial に渡す。
+    static func collect(from module: any SpeechModule, onPartial: (String) -> Void = { _ in }) async throws -> String {
+        var fixed = ""
+        func add(_ text: AttributedString, isFinal: Bool) {
+            let text = String(text.characters)
+            if isFinal { fixed += text }
+            onPartial(isFinal ? fixed : fixed + text)
+        }
+        switch module {
+        case let transcriber as SpeechTranscriber:
+            for try await result in transcriber.results { add(result.text, isFinal: result.isFinal) }
+        case let transcriber as DictationTranscriber:
+            for try await result in transcriber.results { add(result.text, isFinal: result.isFinal) }
+        default: throw KoeuchiError("未対応の認識エンジンです")
+        }
+        return fixed
     }
 
     /// 日本語モデルが無ければダウンロードし（初回だけ）、マイク音声の変換先の形式を返す。
@@ -26,7 +52,7 @@ enum Transcription {
         return format
     }
 
-    private static func installModel(for transcriber: SpeechTranscriber) async throws {
+    private static func installModel(for transcriber: any SpeechModule) async throws {
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
             try await request.downloadAndInstall()
         }
@@ -45,11 +71,7 @@ enum Transcription {
             audio = try AVAudioFile(forReading: extracted)
         }
         let analyzer = SpeechAnalyzer(modules: [transcriber])
-        let results = Task {
-            var text = ""
-            for try await result in transcriber.results { text += String(result.text.characters) }
-            return text
-        }
+        let results = Task { try await collect(from: transcriber) }
         do {
             if let last = try await analyzer.analyzeSequence(from: audio) {
                 try await analyzer.finalizeAndFinish(through: last)
@@ -92,14 +114,7 @@ final class LiveSession: @unchecked Sendable {
         work = Task {
             let transcriber = try await Transcription.makeTranscriber(live: true)
             let analyzer = SpeechAnalyzer(modules: [transcriber])
-            let results = Task {
-                var fixed = ""
-                for try await result in transcriber.results {
-                    let text = String(result.text.characters)
-                    if result.isFinal { fixed += text; onPartial(fixed) } else { onPartial(fixed + text) }
-                }
-                return fixed
-            }
+            let results = Task { try await Transcription.collect(from: transcriber, onPartial: onPartial) }
             do {
                 if let last = try await analyzer.analyzeSequence(stream) {
                     try await analyzer.finalizeAndFinish(through: last)

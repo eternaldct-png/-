@@ -11,6 +11,8 @@ if arguments.count == 3, ["--file", "--live-file"].contains(arguments[1]) {
     Task.detached {
         do {
             let raw: String
+            let module = try await Transcription.makeTranscriber(live: live)
+            FileHandle.standardError.write(Data("エンジン: \(type(of: module))\n".utf8))
             if live {
                 let format = try await Transcription.prepare()
                 let session = LiveSession(format: format) { _ in }
