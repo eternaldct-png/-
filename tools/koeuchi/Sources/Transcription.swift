@@ -10,14 +10,15 @@ struct KoeuchiError: LocalizedError {
 enum Transcription {
     /// 新しい高速エンジンを優先し、使えない Mac では音声入力用のエンジンに切り替える。
     static func makeTranscriber(live: Bool) async throws -> any SpeechModule {
-        let japanese = Locale(identifier: "ja-JP")
+        // KOEUCHI_LOCALE はテスト用（日本語モデルを取得できない環境で処理の流れだけ確かめる）
+        let wanted = Locale(identifier: ProcessInfo.processInfo.environment["KOEUCHI_LOCALE"] ?? "ja-JP")
         if SpeechTranscriber.isAvailable,
-           let locale = await SpeechTranscriber.supportedLocale(equivalentTo: japanese) {
+           let locale = await SpeechTranscriber.supportedLocale(equivalentTo: wanted) {
             return SpeechTranscriber(
                 locale: locale, transcriptionOptions: [],
                 reportingOptions: live ? [.volatileResults, .fastResults] : [], attributeOptions: [])
         }
-        if let locale = await DictationTranscriber.supportedLocale(equivalentTo: japanese) {
+        if let locale = await DictationTranscriber.supportedLocale(equivalentTo: wanted) {
             return DictationTranscriber(
                 locale: locale, contentHints: [], transcriptionOptions: [.punctuation],
                 reportingOptions: live ? [.volatileResults] : [], attributeOptions: [])
