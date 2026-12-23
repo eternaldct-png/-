@@ -101,6 +101,7 @@ def checklist(genre, config):
         "【工程】文字・ロゴは編集で載せた（AIに描かせていない）",
     ]
     items += [f"【権利】{c}" for c in config.get("compliance", [])]
+    items += [f"【YouTube】{y}" for y in config.get("youtube", [])]
     items += [f"【保存】{k}を案件フォルダに残した" for k in genre.get("keep_for_series", [])]
     items.append("【保存】うまくいったプロンプト・参照画像・手順を案件フォルダに残した")
     return items

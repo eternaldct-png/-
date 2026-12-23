@@ -95,6 +95,8 @@ class VideoBriefLogicTest(unittest.TestCase):
         self.assertIn("## 秒割り台本", md)
         self.assertIn("- [ ] 【権利】", md)
         self.assertIn("商用利用", md)
+        self.assertIn("- [ ] 【YouTube】", md)
+        self.assertIn("子供向け「いいえ」", md)
         self.assertIn("✅", md)
 
 
