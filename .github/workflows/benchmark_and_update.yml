@@ -39,12 +39,29 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
+      - name: Check representative analysis settings
+        env:
+          KAZUTO_X_API_KEY: ${{ secrets.KAZUTO_X_API_KEY }}
+          KAZUTO_X_API_SECRET: ${{ secrets.KAZUTO_X_API_SECRET }}
+          KAZUTO_X_ACCESS_TOKEN: ${{ secrets.KAZUTO_X_ACCESS_TOKEN }}
+          KAZUTO_X_ACCESS_SECRET: ${{ secrets.KAZUTO_X_ACCESS_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          required = "KAZUTO_X_API_KEY KAZUTO_X_API_SECRET KAZUTO_X_ACCESS_TOKEN KAZUTO_X_ACCESS_SECRET ANTHROPIC_API_KEY".split()
+          missing = [name for name in required if not os.getenv(name, "").strip()]
+          if missing:
+              raise SystemExit("::error::未設定または参照不可 " + ", ".join(missing))
+          PY
+
       - name: Install dependencies
         run: pip install -r requirements.txt
 
       # Step 1: 自分の投稿パフォーマンス分析
       - name: Step1 - 自己投稿パフォーマンス分析
         env:
+          EXPECTED_X_HANDLE: NoiPhoneNoMusic
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           X_API_KEY: ${{ secrets.KAZUTO_X_API_KEY }}
           X_API_SECRET: ${{ secrets.KAZUTO_X_API_SECRET }}
@@ -55,7 +72,8 @@ jobs:
           import sys
           sys.path.insert(0, 'src')
           from analyze import run_analysis
-          run_analysis(max_tweets=50, persona_path='persona/kazuto_config.yaml')
+          if not run_analysis(max_tweets=50, persona_path='persona/kazuto_config.yaml'):
+              raise SystemExit('分析データ未取得のため更新を停止')
           print('[workflow] Step1 完了')
           "
 
@@ -72,7 +90,8 @@ jobs:
           import sys
           sys.path.insert(0, 'src')
           from benchmark_analyzer import run_benchmark
-          run_benchmark(max_per_tag=int('${{ github.event.inputs.max_per_tag || 20 }}'), persona_path='persona/kazuto_config.yaml')
+          if not run_benchmark(max_per_tag=int('${{ github.event.inputs.max_per_tag || 20 }}'), persona_path='persona/kazuto_config.yaml'):
+              raise SystemExit('分析データ未取得のため更新を停止')
           print('[workflow] Step2 完了')
           "
 
@@ -95,9 +114,10 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action (benchmark)"
-          git add analysis/ persona/kazuto_config.yaml persona/backups/ || true
+          git add analysis/ persona/kazuto_config.yaml
+          if [ -d persona/backups ]; then git add persona/backups/; fi
           git diff --staged --quiet || git commit -m "chore: kazuto ベンチマーク分析 & ペルソナ自動更新 [skip ci]"
-          git push || true
+          git push
 
       # Step 5: 分析サマリーをワークフローのサマリーに出力
       - name: Step5 - 分析サマリー表示
