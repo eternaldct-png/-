@@ -48,7 +48,8 @@ def test_unset_manager_password_rejects_all_attempts(client, monkeypatch):
     assert "管理者パスワードが未設定です" in client.get("/manager").get_data(as_text=True)
 
 
-def test_manager_password_and_logout(client, manager_password):
+def test_manager_password_and_logout(client, manager_password, booking_app, monkeypatch):
+    monkeypatch.setattr(booking_app, "AVAILABILITY_PASSWORD", secrets.token_urlsafe(24))
     assert login(client, secrets.token_urlsafe(24)).status_code == 401
     assert login(client, manager_password).status_code == 200
     assert client.get("/api/manager/me").json == {"authed": True}
@@ -56,15 +57,16 @@ def test_manager_password_and_logout(client, manager_password):
     assert 'id="month-grid"' in client.get("/manager").get_data(as_text=True)
 
     with client.session_transaction() as session:
-        session["avail_ok"] = True
+        session["availability_editor_v2"] = True
     assert client.post("/api/manager/logout").status_code == 200
     assert client.get("/api/manager/me").json == {"authed": False}
     assert client.get("/api/availability/me").json == {"authed": True}
 
 
-def test_availability_session_cannot_read_manager_bookings(client, manager_password):
+def test_availability_session_cannot_read_manager_bookings(client, manager_password, booking_app, monkeypatch):
+    monkeypatch.setattr(booking_app, "AVAILABILITY_PASSWORD", secrets.token_urlsafe(24))
     with client.session_transaction() as session:
-        session["avail_ok"] = True
+        session["availability_editor_v2"] = True
     assert client.get("/api/manager/bookings?month=2026-12").status_code == 401
 
 
