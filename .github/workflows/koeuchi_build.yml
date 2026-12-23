@@ -20,5 +20,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: ビルドと文字起こし
+      - name: ビルド・起動・文字起こし
         run: bash tools/koeuchi/test.sh
+      - name: インストール手順
+        run: |
+          bash tools/koeuchi/install.command
+          sleep 3
+          pgrep -x Koeuchi
+          codesign --verify "$HOME/Applications/コエウチ.app"

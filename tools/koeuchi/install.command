@@ -19,6 +19,10 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 ./build.sh "$WORK" || stop "作れませんでした。上のエラーを Claude に貼ってください。"
 
+echo "合成音声で文字起こしを試しています（初回は日本語モデルのダウンロードに数分かかることがあります）…"
+./selftest.sh "$WORK/コエウチ.app/Contents/MacOS/Koeuchi" ||
+  echo "⚠️  テストがうまくいきませんでした。アプリは入れますが、上の表示を Claude に貼ってください。"
+
 DEST="$HOME/Applications"
 mkdir -p "$DEST"
 pkill -x Koeuchi 2>/dev/null && sleep 1
