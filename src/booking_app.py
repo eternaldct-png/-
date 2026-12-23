@@ -134,9 +134,9 @@ def _db_conn():
         return None
     try:
         import psycopg2
-        return psycopg2.connect(url, sslmode="require")
+        return psycopg2.connect(url, sslmode="require", connect_timeout=8)
     except Exception as e:
-        print(f"[booking_app] DB connection failed: {e}", file=sys.stderr)
+        print("[booking_app] DB connection failed", file=sys.stderr)
         return None
 
 
@@ -340,6 +340,8 @@ def create_booking(member, slot, guest_name):
         finally:
             conn.close()
         return booking
+    if os.environ.get("DATABASE_URL"):
+        raise BookingStorageError("offline")
     rows = load_bookings()
     if any(r["slot"] == slot and r["member"] == member for r in rows):
         return None
@@ -568,7 +570,7 @@ def notify_line(person, text):
 
 
 def notify_booking_created(booking):
-    notify_line(booking["member"], (
+    return notify_line(booking["member"], (
         f"📅 新しい{EVENT_LABEL}予約が入りました\n"
         f"担当: {booking['member']}\n"
         f"日時: {_slot_jp(booking['slot'])}〜（30分）\n"
@@ -959,12 +961,31 @@ def _resolve_slug(slug):
     person = SLUG_TO_NAME.get(slug)
     if not person:
         return None, None
-    return person, open_slots_for(person)
+    if not os.environ.get("DATABASE_URL"):
+        return person, open_slots_for(person)
+    conn = _db_conn()
+    if conn is None:
+        raise BookingStorageError("unavailable")
+    try:
+        with conn, conn.cursor() as cur:
+            cur.execute("SET LOCAL statement_timeout = '6s'")
+            cur.execute("""SELECT a.slot FROM booking_availability a
+                WHERE a.person=%s AND NOT EXISTS (
+                    SELECT 1 FROM interview_bookings b
+                    WHERE b.member=a.person AND b.slot=a.slot)""", (person,))
+            return person, {row[0] for row in cur.fetchall()}
+    except Exception as exc:
+        raise BookingStorageError("slots unavailable") from exc
+    finally:
+        conn.close()
 
 
 @app.route("/api/book/<slug>/slots")
 def api_book_slots(slug):
-    member, open_slots = _resolve_slug(slug)
+    try:
+        member, open_slots = _resolve_slug(slug)
+    except BookingStorageError:
+        return jsonify(error="空き枠を取得できません。時間をおいて再確認してください。"), 503
     if member is None:
         return jsonify({"error": "not found"}), 404
     today = datetime.now(JST).date()
@@ -980,7 +1001,10 @@ def api_book_slots(slug):
 
 @app.route("/api/book/<slug>", methods=["POST"])
 def api_book_create(slug):
-    member, open_slots = _resolve_slug(slug)
+    try:
+        member, open_slots = _resolve_slug(slug)
+    except BookingStorageError:
+        return jsonify(error="空き枠を取得できません。時間をおいて再確認してください。"), 503
     if member is None:
         return jsonify({"error": "not found"}), 404
     data = request.get_json(force=True)
@@ -1029,9 +1053,10 @@ def api_book_create(slug):
     except Exception:
         pass
     try:
-        notify_booking_created(booking)
+        accepted = notify_booking_created(booking)
+        print(f"[booking] {datetime.now(JST).isoformat()} LINE accepted={accepted}", flush=True)
     except Exception:
-        pass
+        print(f"[booking] {datetime.now(JST).isoformat()} LINE error", flush=True)
     return jsonify({
         "ok": True,
         "message": "完了登録しました。",
@@ -2084,14 +2109,41 @@ function dayLabel(d) {
   return `${d.getMonth()+1}月${d.getDate()}日(${wd})`;
 }
 function changeDay(diff) { curDate.setDate(curDate.getDate()+diff); renderGrid(); }
+let loadingSlots = false;
 async function loadSlots() {
-  document.getElementById('hour-grid').innerHTML = '<div class="empty-msg">読み込み中…</div>';
-  const r = await fetch(`/api/book/${SLUG}/slots`);
-  const d = await r.json();
-  if (d.ok) daysData = d.days;
-  renderGrid();
+  if (loadingSlots) return;
+  loadingSlots = true;
+  daysData = null;
+  const ctl = new AbortController();
+  const timeout = setTimeout(() => ctl.abort(), 30000);
+  try {
+    renderGrid();
+    const r = await fetch(`/api/book/${SLUG}/slots`, {signal:ctl.signal,cache:'no-store'});
+    if (!r.ok) throw Error();
+    const d = await r.json();
+    if (!d.ok || !Array.isArray(d.days)) throw Error();
+    daysData = d.days;
+  } catch {
+    daysData = null;
+  } finally {
+    clearTimeout(timeout);
+    loadingSlots = false;
+    renderGrid();
+  }
 }
 function renderGrid() {
+  if (daysData === null) {
+    const el = document.getElementById('hour-grid');
+    el.textContent = loadingSlots ? '空き枠を確認中…' : '空き枠を取得できませんでした。';
+    if (!loadingSlots) {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = '空き枠を再確認';
+      retry.onclick = loadSlots;
+      el.appendChild(retry);
+    }
+    return;
+  }
   document.getElementById('day-label').textContent = dayLabel(curDate);
   const ds = dateFmt(curDate);
   const grid = document.getElementById('hour-grid');
@@ -2187,13 +2239,13 @@ async function confirmBook() {
       showDone(ds, h, d.message);
     } else {
       closeModal();
-      showErr((d && d.error) || `予約を登録できませんでした（エラー ${r.status}）`);
+      showErr((r.status < 500 && d && d.error) || "予約結果を確認できません。再送せず担当者にご確認ください。");
     }
     await loadSlots();
   } catch(e) {
     setSending(false);
     closeModal();
-    showErr('通信エラーが発生しました。予約は登録されていません');
+    showErr('予約結果を確認できません。再送せず担当者にご確認ください。');
   }
 }
 __TOAST_JS__
@@ -2260,7 +2312,7 @@ def manager_page():
 
 @app.route("/book/<slug>")
 def book_page(slug):
-    member, _ = _resolve_slug(slug)
+    member = SLUG_TO_NAME.get(slug)
     if member is None:
         return "Not Found", 404
     header_sub = f"30分の{EVENT_LABEL}を予約できます"

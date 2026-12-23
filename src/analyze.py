@@ -30,8 +30,10 @@ def fetch_tweets_with_metrics(max_results: int = 100) -> list[dict]:
 
     # 自分のuser_idを取得
     me = client.get_me(user_fields=["public_metrics"])
+    expected = os.getenv("EXPECTED_X_HANDLE", "").strip().lstrip("@")
+    if expected and str(getattr(me.data, "username", "")).lower() != expected.lower():
+        raise RuntimeError("対象アカウントと一致しないため分析を停止")
     user_id = me.data.id
-    print(f"[analyze] ユーザーID: {user_id}")
 
     try:
         response = client.get_users_tweets(
