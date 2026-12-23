@@ -23,7 +23,9 @@
 リール1本を作るときの受け渡し（担当の順番・ファイル名・差し戻し）は `.claude/skills/ig-reel-pipeline/SKILL.md`。
 
 ## 守ること
+- `CLAUDE.md` の「🔒 インスタAI社員の絶対ルール」を必ず守る（絶対NG企画・毎回チェックする数字：保存数・シェア数・フォロー数）。
 - **投稿・コメント返信・DM送信はすべて人が行う。** AI社員は下書きまで（自動送信はインスタの規約違反・凍結のリスク）。
-- 実績は `persona/sales_leads_config.yaml` の `business.achievements` の事実だけ。顧客の数字・成果を作らない。
+- 実績は `persona/sales_leads_config.yaml` の `business.achievements` の事実だけ。無い実績・顧客の数字・成果は書かない。
 - 音源・画像・人物は、商用利用OK・掲載許可ありのものだけ。
 - 動画の実作業（編集・生成）は人が行う。AI動画が要るカットは `/video-brief` を使う。
+- 推測は「推測」と明記する。成果物は日本語。
