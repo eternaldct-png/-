@@ -14,16 +14,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-26
-          # Apple シリコンの空きが無いときの保険。文字起こしは試さず、ビルドと起動だけ確かめる
-          - os: macos-26-intel
-            build_only: "1"
+        # Apple シリコンは空きが無く取り消されることがあるので、Intel でも同じテストをする
+        os: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: ビルドと文字起こし
-        env:
-          BUILD_ONLY: ${{ matrix.build_only }}
         run: bash tools/koeuchi/test.sh
