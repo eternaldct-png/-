@@ -25,6 +25,7 @@ eternaldct-png/- は ETERNAL d.c.t の投稿自動化 & グッズ販売サイト
 | `/video-brief` AI動画の制作指示書 | `docs/apps/video-brief.md` | 下書き生成は従量課金 |
 | 面談予約アプリ（`src/booking_app.py`） | `docs/apps/booking.md` | 予約は人ごとに独立・先着順 |
 | キキトメ 会議ノート（`tools/meeting_notes`） | `docs/apps/kikitome.md` | Renderにデプロイしない・元サービス名を出さない |
+| コエウチ 音声入力（`tools/koeuchi`） | `docs/apps/koeuchi.md` | Mac標準の音声認識だけを使う・音声を外に送らない |
 
 ---
 

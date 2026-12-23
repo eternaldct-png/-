@@ -11,7 +11,7 @@ final class HotKey {
     static let choices = [
         Choice(title: "⌃⌥D", keyCode: kVK_ANSI_D, modifiers: controlKey | optionKey),
         Choice(title: "⌃⌥V", keyCode: kVK_ANSI_V, modifiers: controlKey | optionKey),
-        Choice(title: "F5", keyCode: kVK_F5, modifiers: 0),
+        Choice(title: "fn＋F5", keyCode: kVK_F5, modifiers: 0),
     ]
     var onPress: () -> Void = {}
     var onRelease: () -> Void = {}
@@ -236,7 +236,7 @@ final class HotKey {
         engine = nil
         self.session = nil
         do {
-            let text = Dictionary.apply(to: try await session.finish())
+            let text = Replacements.apply(to: try await session.finish())
             guard !text.isEmpty else {
                 return fail(session.isSilent
                     ? "マイクから音が来ていません。蓋を閉じているときは外付けマイクやイヤホンが必要です"
@@ -336,8 +336,8 @@ final class HotKey {
 
     @objc private func editDictionary() {
         do {
-            try Dictionary.createIfMissing()
-            NSWorkspace.shared.open(Dictionary.url)
+            try Replacements.createIfMissing()
+            NSWorkspace.shared.open(Replacements.url)
         } catch { overlay.show("置き換えの一覧を作れませんでした：\(error.localizedDescription)", hideAfter: 6) }
     }
 
@@ -363,7 +363,7 @@ final class HotKey {
         Task {
             do {
                 let started = Date()
-                let text = Dictionary.apply(to: try await Transcription.transcribe(file: url))
+                let text = Replacements.apply(to: try await Transcription.transcribe(file: url))
                 guard !text.isEmpty else { return overlay.show("言葉を聞き取れませんでした", hideAfter: 5) }
                 lastText = text
                 let output = Self.freeTextURL(for: url)

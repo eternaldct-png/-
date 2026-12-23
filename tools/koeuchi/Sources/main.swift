@@ -25,7 +25,7 @@ if arguments.count == 3, ["--file", "--live-file"].contains(arguments[1]) {
             } else {
                 raw = try await Transcription.transcribe(file: url)
             }
-            print(Dictionary.apply(to: raw))
+            print(Replacements.apply(to: raw))
             exit(0)
         } catch {
             FileHandle.standardError.write(Data("失敗: \(error.localizedDescription)\n".utf8))

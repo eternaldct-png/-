@@ -148,7 +148,7 @@ final class LiveSession: @unchecked Sendable {
 }
 
 /// 聞き間違いの置き換え（1行に「間違い=正しい表記」）。
-enum Dictionary {
+enum Replacements {
     static let url = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Koeuchi/dictionary.txt")
 
