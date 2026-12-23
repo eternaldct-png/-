@@ -1,0 +1,19 @@
+name: Koeuchi Build
+
+# Mac 用の音声入力アプリ（tools/koeuchi）を本物の macOS 26 で作り、日本語の音声が文字になるか確かめる。
+on:
+  push:
+    paths: ["tools/koeuchi/**", ".github/workflows/koeuchi_build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: ビルドと文字起こし
+        run: bash tools/koeuchi/test.sh
