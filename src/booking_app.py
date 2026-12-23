@@ -2,7 +2,7 @@
 予約アプリ — 独立した Flask アプリ（設定ファイルで外販可能）
 
 スタッフ（persona/booking_config.yaml の members）それぞれについて:
-  - 各人がログイン不要で自分の空き時間（30分単位）を登録
+  - 各人が編集用パスワードでログインして自分の空き時間（30分単位）を登録
   - その人自身が空けている時間（すでに予約済みの時間は除く）が予約ページに公開される
   - 外部ゲストがログイン不要で名前だけ入力して30分の予約ができる
   - 予約は早い者勝ち（先着順で埋まったら他の人は予約できない）
@@ -24,7 +24,7 @@ persona/booking_config.yaml で変更できる — コード変更なしで別�
   LINE_CHANNEL_ACCESS_TOKEN   LINE Messaging API のチャネルアクセストークン（通知に必要）
   LINE_CHANNEL_SECRET         LINE チャネルシークレット（Webhook 署名検証に必要）
   REMINDER_SECRET             /tasks/send-reminders の認証トークン
-                              （未設定時は AVAILABILITY_PASSWORD を使用）
+                              （未設定時は送信を停止）
 """
 import hmac
 import os
@@ -52,7 +52,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
 )
 
-AVAILABILITY_PASSWORD = os.environ.get("AVAILABILITY_PASSWORD", "ETERNALLOVE")
+AVAILABILITY_PASSWORD = os.environ.get("AVAILABILITY_PASSWORD", "")
 
 
 # ── 設定ファイル読み込み ─────────────────────────────────────────
@@ -644,7 +644,7 @@ def open_slots_for(person):
 # ── 認証（空き時間登録ページ） ───────────────────────────────────
 
 def is_avail_authed():
-    return bool(session.get("avail_ok"))
+    return bool(AVAILABILITY_PASSWORD.strip() and session.get("availability_editor_v2"))
 
 
 @app.route("/api/availability/me")
@@ -654,16 +654,22 @@ def api_availability_me():
 
 @app.route("/api/availability/login", methods=["POST"])
 def api_availability_login():
-    data = request.get_json(force=True)
-    if data.get("password") == AVAILABILITY_PASSWORD:
-        session["avail_ok"] = True
+    data = request.get_json(silent=True)
+    supplied = data.get("password") if isinstance(data, dict) else None
+    if not AVAILABILITY_PASSWORD.strip():
+        return jsonify({"error": "空き枠の編集は現在利用できません"}), 503
+    if isinstance(supplied, str) and hmac.compare_digest(
+        supplied.encode(), AVAILABILITY_PASSWORD.encode()
+    ):
+        session.pop("avail_ok", None)
+        session["availability_editor_v2"] = True
         return jsonify({"ok": True})
     return jsonify({"error": "パスワードが違います"}), 401
 
 
 @app.route("/api/availability/logout", methods=["POST"])
 def api_availability_logout():
-    session.pop("avail_ok", None)
+    session.pop("availability_editor_v2", None)
     return jsonify({"ok": True})
 
 
@@ -1162,8 +1168,8 @@ def line_webhook():
 def tasks_send_reminders():
     """cron（cron-job.org / Render Cron など）から定期的に叩くリマインド送信"""
     token = request.args.get("token", "") or request.headers.get("X-Reminder-Token", "")
-    expected = os.environ.get("REMINDER_SECRET", "") or AVAILABILITY_PASSWORD
-    if not token or token != expected:
+    expected = os.environ.get("REMINDER_SECRET", "")
+    if not expected.strip() or not hmac.compare_digest(token.encode(), expected.encode()):
         return jsonify({"error": "unauthorized"}), 401
     if not line_messaging.is_configured():
         return jsonify({"ok": True, "sent": 0, "note": "LINE未設定"})

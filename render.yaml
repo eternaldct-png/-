@@ -58,7 +58,7 @@ services:
       - key: FLASK_SECRET_KEY
         sync: false          # セッション用秘密鍵（任意の文字列）
       - key: AVAILABILITY_PASSWORD
-        sync: false          # /availability ログインパスワード（未設定時のデフォルト: ETERNALLOVE）
+        sync: false          # /availability ログインパスワード（未設定時は編集不可）
       - key: MANAGER_PASSWORD
         sync: false          # /manager ログインパスワード
       - key: DATABASE_URL
@@ -75,4 +75,4 @@ services:
       - key: LINE_CHANNEL_SECRET
         sync: false          # LINE チャネルシークレット（Webhook 署名検証に必要・任意）
       - key: REMINDER_SECRET
-        sync: false          # /tasks/send-reminders 用トークン（未設定時は AVAILABILITY_PASSWORD）
+        sync: false          # /tasks/send-reminders 用トークン（未設定時は通知停止）
