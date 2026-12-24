@@ -24,7 +24,7 @@ jobs:
         run: bash tools/koeuchi/test.sh
       - name: インストール手順
         run: |
-          bash tools/koeuchi/install.command
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/tools/koeuchi/get.sh" | KOEUCHI_REF="$GITHUB_SHA" bash
           sleep 3
           pgrep -x Koeuchi
           codesign --verify "$HOME/Applications/コエウチ.app"

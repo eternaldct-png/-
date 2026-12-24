@@ -9,7 +9,13 @@ Mac標準の音声認識（SpeechAnalyzer）だけを使う、メニューバー
 - 初回だけネット接続（日本語モデルのダウンロード）
 
 ## 入れる・更新する
-`install.command` をダブルクリックする。`~/Applications/コエウチ.app` ができて起動する。
+ターミナルで次を実行する（このフォルダがあれば `install.command` のダブルクリックでもよい）。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/eternaldct-png/-/claude/sharp-franklin-g7k7mk/tools/koeuchi/get.sh | bash
+```
+
+`~/Applications/コエウチ.app` ができて起動する。
 最初に2つの許可を求められる。
 
 | 許可 | 使い道 | 許可しないと |
