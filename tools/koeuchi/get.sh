@@ -1,7 +1,7 @@
 #!/bin/bash
 # 必要なファイルだけをダウンロードして install.command を動かす（リポジトリ全体は取らない）。
 # 画面の表示は最後に自動でコピーされるので、うまくいかないときはそのまま貼って相談できる。
-REF="${KOEUCHI_REF:-claude/sharp-franklin-g7k7mk}"
+REF="${KOEUCHI_REF:-main}"
 BASE="https://raw.githubusercontent.com/eternaldct-png/-/$REF/tools/koeuchi"
 DIR="$(mktemp -d)"
 LOG="$(mktemp)"

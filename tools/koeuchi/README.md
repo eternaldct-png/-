@@ -12,7 +12,7 @@ Mac標準の音声認識（SpeechAnalyzer）だけを使う、メニューバー
 ターミナルで次を実行する（このフォルダがあれば `install.command` のダブルクリックでもよい）。
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/eternaldct-png/-/claude/sharp-franklin-g7k7mk/tools/koeuchi/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/eternaldct-png/-/main/tools/koeuchi/get.sh | bash
 ```
 
 `~/Applications/コエウチ.app` ができて起動する。
