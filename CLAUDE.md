@@ -24,6 +24,7 @@ eternaldct-png/- は ETERNAL d.c.t の投稿自動化 & グッズ販売サイト
 | `/leads` X営業リスト・DM下書き・自動返信 | `docs/apps/leads.md` | 知らない相手への最初のDMを自動送信しない |
 | `/video-brief` AI動画の制作指示書 | `docs/apps/video-brief.md` | 下書き生成は従量課金 |
 | 面談予約アプリ（`src/booking_app.py`） | `docs/apps/booking.md` | 予約は人ごとに独立・先着順 |
+| AI社員ボード（社員の一覧・指示・確認の画面。`tools/staff_board`） | `docs/apps/staff-board.md` | 社員を変えたら作り直して公開する |
 | キキトメ 会議ノート（`tools/meeting_notes`） | `docs/apps/kikitome.md` | Renderにデプロイしない・元サービス名を出さない |
 
 ---
