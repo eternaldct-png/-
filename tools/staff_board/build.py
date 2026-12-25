@@ -98,6 +98,8 @@ def accounts():
         lines = [f"対象: {biz['name']}／{platform['name']}（{a['format']}）／@{a['handle']}／{a['kind']}",
                  f"目的: {biz['goal']}", f"ターゲット: {biz['target']}", f"CTA: {biz['cta']}",
                  f"「{a['kind']}」の作り方: {cfg['kinds'][a['kind']]}", f"{platform['name']}での書き方: {platform['write']}"]
+        if biz.get("facts"):
+            lines.append("使ってよい事実（ここに無い条件は「未確認」と書く）:\n" + "\n".join("- " + f for f in biz["facts"]))
         if a.get("note"):
             lines.append(f"注意: {a['note']}")
         if a["handle"] == persona["screen_name"].lstrip("@"):
@@ -117,7 +119,11 @@ def history():
                 text = path.read_text(encoding="utf-8")
                 out += [{"date": folder.name[:10], "theme": folder.name[11:], "file": name,
                          "staff": who, "text": own_part(text, heads)} for who, heads in writers.items()]
-    return out
+    ideas = ROOT / "instagram/plan/ideas.md"  # ネタ帳は「## 日付 題名」ごとに1件
+    if ideas.exists():
+        for m in re.finditer(r"(?ms)^## (\d{4}-\d\d-\d\d) ([^\n]+)\n(.*?)(?=^## |\Z)", ideas.read_text(encoding="utf-8")):
+            out.append({"date": m[1], "theme": m[2], "file": "ideas.md", "staff": "ig-idea-generator", "text": m[3].strip()})
+    return sorted(out, key=lambda h: h["date"], reverse=True)
 
 
 def build(dest):
