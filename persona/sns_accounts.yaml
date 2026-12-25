@@ -1,6 +1,6 @@
 # AI社員が担当するSNSアカウント（正本）。足す・消す・事業を変えるときは、ここだけを直す。
 # 直したあと: python3 -m pytest tests/test_staff_board.py → docs/apps/staff-board.md の手順でボードを更新する。
-# 「（仮）」が付いた項目は代表に未確認。決まったら（仮）を外して書き直す。
+# エンタメ事業の目的・ターゲットと、TikTok @kazuto.0223 の事業は代表が確認済み（2026-12-25）。推測で足すときは「（仮）」と付け、確認が取れたら外す。
 
 # 指示にアカウントの指定が無いときに使う
 default: ai-ig
@@ -13,8 +13,8 @@ businesses:
     cta: "保存・フォロー・無料相談のどれか1つ"
   entertainment:
     name: "エンタメ事業"
-    goal: "作品（ドラマ・MV）の視聴とフォロワーを増やす（仮）"
-    target: "ドラマは20〜50代の夫婦・主婦、MVは歌や音楽が好きな人（仮）"
+    goal: "作品（ドラマ・MV）の視聴とフォロワーを増やす"
+    target: "ドラマは20〜50代の夫婦・主婦、MVは歌や音楽が好きな人"
     cta: "続きを見る・フォローのどれか1つ。AI導入支援の宣伝は混ぜない"
   liver:
     name: "ライバー事務所"
@@ -39,7 +39,7 @@ platforms:
 accounts:
   - {id: ai-ig, business: ai, platform: instagram, format: "リール", kind: "AI活用", handle: "eternaldct.ai"}
   - {id: ai-x, business: ai, platform: x, format: "投稿", kind: "AI活用", handle: "eterdc_publrela", note: "広報担当・木村來未として書く。人物設定と口調は persona/config.yaml（ていねいなですます調に少しカジュアル）"}
-  - {id: ai-tiktok, business: ai, platform: tiktok, format: "動画", kind: "AI活用", handle: "kazuto.0223", note: "事業はAI事業部（仮）"}
+  - {id: ai-tiktok, business: ai, platform: tiktok, format: "動画", kind: "AI活用", handle: "kazuto.0223"}
   - {id: drama-youtube, business: entertainment, platform: youtube, format: "ショート", kind: "ドラマ", handle: "uchinofufu_drama"}
   - {id: drama-tiktok, business: entertainment, platform: tiktok, format: "動画", kind: "ドラマ", handle: "dct.creator.kazuto"}
   - {id: drama-ig, business: entertainment, platform: instagram, format: "リール", kind: "ドラマ", handle: "kazutoaiauto"}
