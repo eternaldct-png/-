@@ -26,3 +26,10 @@ def test_reel_flow_uses_existing_staff():
     flow = re.search(r"const FLOW=(.*);", board.HERE.joinpath("index.html").read_text(encoding="utf-8")).group(1)
     assert set(re.findall(r"'(ig-[a-z-]+)'", flow)) <= ids
     assert {i for v in board.REEL_FILES.values() for i in v} <= ids
+
+
+def test_shared_files_are_split_by_writer():
+    text = "# 02\n前書き\n\n## ネタ出し\nA\n### 小見出し\nB\n\n## 構成\nC\n"
+    assert board.own_part(text, ("ネタ出し",)) == "## ネタ出し\nA\n### 小見出し\nB"
+    assert board.own_part(text, ()) == text
+    assert board.own_part(text, ("無い見出し",)) == text

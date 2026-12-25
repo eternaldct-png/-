@@ -16,20 +16,20 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 
-# リール1本分のファイル → 書いた社員
+# リール1本分のファイル → {書いた社員: その社員が書いた「## 見出し」の先頭の文字（空ならファイル全部）}
 REEL_FILES = {
-    "01_research_trend.md": ["ig-trend-researcher"],
-    "01_research_viral.md": ["ig-viral-collector"],
-    "02_plan.md": ["ig-idea-generator", "ig-structure-designer", "ig-hook-writer"],
-    "03_script.md": ["ig-script-writer"],
-    "03_script_title.md": ["ig-title-writer"],
-    "03_script_caption.md": ["ig-caption-writer"],
-    "04_review.md": ["ig-fact-checker", "ig-content-reviewer"],
-    "05_edit.md": ["ig-video-editor"],
-    "05_edit_bgm.md": ["ig-bgm-selector"],
-    "05_edit_sfx.md": ["ig-sfx-designer"],
-    "05_edit_thumbnail.md": ["ig-thumbnail-designer"],
-    "06_result.md": ["ig-data-analyst", "ig-improvement-advisor"],
+    "01_research_trend.md": {"ig-trend-researcher": ()},
+    "01_research_viral.md": {"ig-viral-collector": ()},
+    "02_plan.md": {"ig-idea-generator": ("ネタ出し",), "ig-structure-designer": ("構成",), "ig-hook-writer": ("フック",)},
+    "03_script.md": {"ig-script-writer": ()},
+    "03_script_title.md": {"ig-title-writer": ()},
+    "03_script_caption.md": {"ig-caption-writer": ()},
+    "04_review.md": {"ig-fact-checker": ("事実確認",), "ig-content-reviewer": ("最終レビュー", "再レビュー")},
+    "05_edit.md": {"ig-video-editor": ()},
+    "05_edit_bgm.md": {"ig-bgm-selector": ()},
+    "05_edit_sfx.md": {"ig-sfx-designer": ()},
+    "05_edit_thumbnail.md": {"ig-thumbnail-designer": ()},
+    "06_result.md": {"ig-data-analyst": (), "ig-improvement-advisor": ()},
 }
 
 
@@ -82,14 +82,21 @@ def common():
     }
 
 
+def own_part(text, heads):
+    """その社員の節だけを取り出す。見出しが見つからなければファイル全部を返す。"""
+    parts = [p.strip() for p in re.split(r"(?m)^(?=## )", text) if heads and p[3:].startswith(heads)]
+    return "\n\n".join(parts) or text
+
+
 def history():
     out = []
     for folder in sorted((ROOT / "instagram/reels").glob("????-??-??_*"), reverse=True):
-        for name, ids in REEL_FILES.items():
+        for name, writers in REEL_FILES.items():
             path = folder / name
             if path.exists():
-                out.append({"date": folder.name[:10], "theme": folder.name[11:], "file": name,
-                            "staff": ids, "text": path.read_text(encoding="utf-8")})
+                text = path.read_text(encoding="utf-8")
+                out += [{"date": folder.name[:10], "theme": folder.name[11:], "file": name,
+                         "staff": who, "text": own_part(text, heads)} for who, heads in writers.items()]
     return out
 
 

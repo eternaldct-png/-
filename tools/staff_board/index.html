@@ -46,6 +46,7 @@ dialog::backdrop{background:#000a}
 .ask{white-space:pre-wrap;background:var(--bg);padding:10px 14px;border-radius:4px;overflow-wrap:anywhere}
 .md{overflow-wrap:anywhere}.md>*+*{margin-top:.7em}.md h1,.md h2,.md h3{font-size:17px}.md table{display:block;overflow-x:auto;border-collapse:collapse;font-size:14px}.md td,.md th{border:1px solid var(--line);padding:6px 9px;min-width:6em;text-align:left;vertical-align:top}.md pre{overflow-x:auto;white-space:pre-wrap}.plain{white-space:pre-wrap}
 .steps{display:flex;flex-wrap:wrap;gap:6px}.steps button{font-size:14px;padding:6px 10px}
+.out{border-top:1px solid var(--line)}.out summary>*{display:block}.out summary{list-style:none;position:relative;padding-left:26px}.out summary::-webkit-details-marker{display:none}.out summary::before{content:'';position:absolute;left:6px;top:17px;border:6px solid transparent;border-left:9px solid var(--ink)}.out[open] summary::before{rotate:90deg;left:3px;top:19px}.out summary strong{overflow-wrap:anywhere}.out[open]{padding-bottom:18px}.out .row{margin-bottom:14px}
 details summary{cursor:pointer;min-height:44px;padding:10px 0}
 #toast{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:560px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:4px;z-index:9}
 [hidden]{display:none!important}
@@ -91,7 +92,7 @@ const EX={'ig-trend-researcher':'中小企業のAI活用で、今週伸びてい
 const FLOW=[['ig-trend-researcher','ig-viral-collector'],['ig-idea-generator'],['ig-structure-designer'],['ig-hook-writer'],['ig-script-writer'],['ig-title-writer','ig-caption-writer'],['ig-fact-checker'],['ig-content-reviewer'],['ig-video-editor'],['ig-bgm-selector','ig-sfx-designer','ig-thumbnail-designer']];
 const S_IDEA=1,S_SCRIPT=4,S_REVIEW=7;
 const STEP={'ig-idea-generator':'候補を3案出し、最後に1案に絞って理由を書く。'};
-const LABEL={working:'作業中',review:'確認待ち',done:'OK済み',error:'失敗',lost:'中断',stopped:'停止'};
+const LABEL={working:'作業中',review:'確認待ち',done:'OK済み',error:'失敗',lost:'中断',stopped:'停止',past:'以前の分'};
 const ERR={rate_limited:'Claudeの利用上限か、混雑で止まりました。時間をおいてやり直してください。',not_granted:'このページがClaudeを使う許可がありません。ページを開き直し、許可してください。',session_expired:'claude.aiにログインし直してください。',refused:'この内容は引き受けられませんでした。指示を変えてください。',sampling_disabled:'このアカウントではClaudeを呼び出せません。',prompt_too_large:'文章が長すぎます。短くしてください。'};
 let staff=[],common={},past=[],byId={},jobs=new Map(),reels=new Map(),live=new Map(),liveReel=new Set(),db=null,sample=null,web=false,filter='all',open=null,drafts={};
 const hot=self.claude?.hot;
@@ -118,8 +119,10 @@ function lamp(s,i){const hair=['#2b2320','#5a3a22','#111','#7a5a3a'][i%4],top=['
 
 function seat(s){const mine=[...jobs.values()].filter(j=>j.staff===s.id),w=mine.some(j=>state(j)==='working'),r=new Set(mine.filter(j=>state(j)==='review'&&(!j.reel||reels.get(j.reel)?.status==='review')).map(j=>j.reel||j.id)).size;
  if(w)return['working','作業中'];if(r)return['review','確認待ち '+r+'件'];
- const t=mine.sort((a,b)=>b.updated-a.updated)[0];if(t)return['','待機中'];
- const p=past.find(h=>h.staff.includes(s.id));return['',p?'待機中':'仕事なし']}
+ const n=outputs(s.id).length;return['',n?`成果物 ${n}件`:'成果物なし']}
+// その社員の成果物（新しい順）。ボードの仕事と、リポジトリにある以前の分
+function outputs(id){return [...[...jobs.values()].filter(j=>j.staff===id&&last(j).a&&!live.has(j.id)).sort((a,b)=>b.updated-a.updated).map(j=>({key:j.id,j,s:LABEL[state(j)],c:state(j),t:j.reel?'リール：'+(reels.get(j.reel)?.theme||'テーマおまかせ'):j.turns[0].q,d:day(j.updated),text:last(j).a})),
+ ...past.map((p,i)=>({key:'p'+i,s:'以前の分',t:p.theme,d:p.date,text:p.text,p})).filter(x=>x.p.staff===id)]}
 
 function drawFloor(){const ds=[...DEPTS,...new Set(staff.map(s=>s.dept).filter(d=>!DEPTS.includes(d)))];let i=0;
  const had=document.activeElement?.dataset?.staff;
@@ -128,13 +131,14 @@ function drawFloor(){const ds=[...DEPTS,...new Set(staff.map(s=>s.dept).filter(d
 
 function rows(){const a=[...jobs.values()].filter(j=>!j.reel).map(j=>({id:j.id,k:'job',s:state(j),n:byId[j.staff]?.role||j.staff,t:j.turns[0].q,u:j.updated}));
  for(const r of reels.values())a.push({id:r.id,k:'reel',s:rstate(r),n:'リール制作',t:r.theme||'テーマおまかせ',u:r.updated});
+ past.forEach((p,i)=>a.push({id:i,k:'past',s:'past',n:byId[p.staff]?.role||p.staff,t:p.theme,u:new Date(p.date+'T00:00').getTime(),d:p.date}));
  return a.sort((x,y)=>y.u-x.u)}
 
 function draw(){if(!staff.length)return;drawFloor();const all=rows(),c=s=>all.filter(r=>r.s===s).length;
  $('nReview').textContent=c('review');$('nWork').textContent=[...jobs.values()].filter(j=>state(j)==='working').length;$('nDone').textContent=c('done');
- $('filter').innerHTML=[['all','すべて'],['review','確認待ち'],['working','作業中'],['done','OK済み']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filter===k}">${l}</button>`).join('');
+ $('filter').innerHTML=[['all','すべて'],['review','確認待ち'],['working','作業中'],['done','OK済み'],['past','以前の分']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filter===k}">${l}</button>`).join('');
  const v=all.filter(r=>filter==='all'||r.s===filter);
- $('jobs').innerHTML=v.length?v.map(r=>`<button type="button" class="job" data-${r.k}="${esc(r.id)}"><span class="st-${r.s}">${LABEL[r.s]}</span><span>${esc(r.n)}</span><span>${esc(r.t)}</span><span class="small">${day(r.u)}</span></button>`).join(''):`<p class="empty">${filter==='all'?'まだ仕事はありません。上の欄から最初の指示を出すと、ここに届きます。':'この状態の仕事はありません。'}</p>`}
+ $('jobs').innerHTML=v.length?v.map(r=>`<button type="button" class="job" data-${r.k}="${esc(r.id)}"><span class="st-${r.s}">${LABEL[r.s]}</span><span>${esc(r.n)}</span><span>${esc(r.t)}</span><span class="small">${r.d||day(r.u)}</span></button>`).join(''):`<p class="empty">${filter==='all'?'まだ仕事はありません。上の欄から最初の指示を出すと、ここに届きます。':'この状態の仕事はありません。'}</p>`}
 
 function prompt(s,ctx){return [
 `あなたは会社のAI社員「${s.dept}／${s.role}」です。下の担当書とルールに従って、代表からの指示に日本語で答えてください。
@@ -178,6 +182,8 @@ async function runReel(r){if(liveReel.has(r.id))return;liveReel.add(r.id);r.stat
 const btn=(t,f,c)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(c)b.className=c;b.onclick=f;return b};
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h;return t.content};
 const copyBtn=x=>btn('コピー',async()=>{try{await navigator.clipboard.writeText(x);toast('コピーしました。')}catch{toast('コピーできませんでした。文字を選んでコピーしてください。')}});
+const row=(...x)=>{const d=document.createElement('div');d.className='row';d.append(...x);return d};
+const staffBtn=id=>btn('この担当の成果物一覧',()=>showStaff(id));
 function askBox(key,label,ph,go){const f=document.createElement('form');f.append(el(`<div><label for="ask-${key}">${label}</label><textarea id="ask-${key}" placeholder="${esc(ph)}"></textarea></div><div class="row"><button class="go">${label==='指示'?'指示を出す':'送る'}</button></div>`));
  const t=f.querySelector('textarea');t.value=drafts[key]||'';t.oninput=()=>{drafts[key]=t.value;hot?.snapshot?.(snap)};
  f.onsubmit=e=>{e.preventDefault();const v=t.value.trim();if(!v)return t.focus();if(!sample)return toast('Claudeに接続中です。数秒待ってもう一度押してください。');delete drafts[key];go(v)};return f}
@@ -185,17 +191,24 @@ function show(o){open=o;refresh(true);if(!$('dlg').open)$('dlg').showModal()}
 function refresh(force){if(!open||(!force&&!$('dlg').open))return;const b=$('dbody'),y=$('dlg').scrollTop,f=document.activeElement?.id,p=document.activeElement?.selectionStart;b.replaceChildren();
  if(open.k==='staff')viewStaff(b,byId[open.id]);else if(open.k==='job')viewJob(b,jobs.get(open.id));else if(open.k==='reel')viewReel(b,reels.get(open.id));else viewPast(b,past[open.id]);
  $('dlg').scrollTop=force?0:y;if(!force&&f?.startsWith('ask-')&&$(f)){$(f).focus();$(f).setSelectionRange(p,p)}}
-function viewStaff(b,s){$('dt').textContent=`${s.dept}　${s.role}`;
- b.append(el(`<p>${esc(s.duty)}</p>`),askBox(s.id,'指示',EX[s.id]||s.when,v=>{const j=newJob(s.id,v);run(j);show({k:'job',id:j.id})}));
- b.append(el(`<div><h3>やること</h3><ul>${s.todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div><div><h3>出す物</h3><p>${esc(s.output)}</p></div>`));
- const mine=[...jobs.values()].filter(j=>j.staff===s.id).sort((x,y)=>y.updated-x.updated),h=past.map((p,i)=>({p,i})).filter(x=>x.p.staff.includes(s.id));
- const d=document.createElement('div');d.append(el('<h3>これまでの仕事</h3>'));
- for(const j of mine.slice(0,20)){const x=btn('',()=>show({k:'job',id:j.id}),'job');x.append(el(`<span class="st-${state(j)}">${LABEL[state(j)]}</span><span>${j.reel?'リール制作':'個別の指示'}</span><span>${esc(j.reel?reels.get(j.reel)?.theme||'テーマおまかせ':last(j).q)}</span><span class="small">${day(j.updated)}</span>`));d.append(x)}
- for(const{p,i}of h){const x=btn('',()=>show({k:'past',id:i}),'job');x.append(el(`<span>以前の成果物</span><span>${esc(p.file)}</span><span>${esc(p.theme)}</span><span class="small">${esc(p.date)}</span>`));d.append(x)}
- if(!mine.length&&!h.length)d.append(el('<p class="empty">まだ仕事を頼んでいません。</p>'));b.append(d)}
-function viewPast(b,p){$('dt').textContent=p.theme;b.append(el(`<p class="small">${esc(p.date)}　${esc(p.file)}</p>`),copyBtn(p.text),md(p.text))}
+const showStaff=id=>show({k:'staff',id,tab:outputs(id).length||[...live.keys()].some(k=>jobs.get(k)?.staff===id)?'out':'ask',seen:null});
+function viewStaff(b,s){$('dt').textContent=`${s.dept}　${s.role}`;const o=open,outs=outputs(s.id);
+ const t=document.createElement('div');t.className='row tabs';
+ for(const[k,l]of[['out',`成果物 ${outs.length}件`],['ask','指示を出す']]){const x=btn(l,()=>{o.tab=k;refresh(true)});x.setAttribute('aria-pressed',o.tab===k);t.append(x)}
+ b.append(t);
+ if(o.tab==='ask'){b.append(el(`<p>${esc(s.duty)}</p>`),askBox(s.id,'指示',EX[s.id]||s.when,v=>{const j=newJob(s.id,v);run(j);show({k:'job',id:j.id})}));
+  b.append(el(`<div><h3>やること</h3><ul>${s.todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div><div><h3>出す物</h3><p>${esc(s.output)}</p></div>`));return}
+ for(const k of live.keys()){const j=jobs.get(k);if(j?.staff===s.id)b.append(btn('いま作業中の内容を見る',()=>show({k:'job',id:k})))}
+ if(!outs.length)b.append(el('<p class="empty">まだ成果物はありません。「指示を出す」から頼めます。</p>'));
+ o.seen??=new Set(outs.slice(0,1).map(x=>x.key));
+ for(const x of outs){const d=document.createElement('details');d.className='out';d.append(el(`<summary><strong>${esc(x.t)}</strong><span class="small"><span class="st-${x.c||''}">${esc(x.s)}</span>　${esc(x.d)}</span></summary>`));
+  const fill=()=>{if(d.children.length>1)return;const h=document.createElement('div');h.className='row';h.append(copyBtn(x.text));if(x.j)h.append(btn('確認・やり直しへ',()=>show({k:'job',id:x.j.id})));d.append(h,md(x.text))};
+  if(o.seen.has(x.key)){d.open=true;fill()}
+  d.ontoggle=()=>{if(d.open){o.seen.add(x.key);fill()}else o.seen.delete(x.key)};b.append(d)}}
+function viewPast(b,p){$('dt').textContent=byId[p.staff]?.role||p.staff;b.append(el(`<p><strong>${esc(p.theme)}</strong>　<span class="small">${esc(p.date)}</span></p>`),row(copyBtn(p.text),staffBtn(p.staff)),md(p.text))}
 function viewJob(b,j){if(!j)return;const s=byId[j.staff],st=state(j);$('dt').textContent=s?.role||j.staff;
  const r=document.createElement('div');r.className='row';r.append(el(`<strong class="st-${st}">${LABEL[st]}</strong>`));
+ if(s)r.append(staffBtn(s.id));
  if(j.reel)r.append(btn('リール全体を見る',()=>show({k:'reel',id:j.reel})));
  if(st==='working'&&live.has(j.id))r.append(btn('止める',()=>live.get(j.id)?.ctl.abort()));
  if(['error','lost','stopped'].includes(st)&&s&&!j.reel)r.append(btn('もう一度やる',()=>run(j),'go'));
@@ -232,12 +245,12 @@ $('fReel').onsubmit=e=>{e.preventDefault();if(!ready())return;const r={id:uid(),
 const tab=x=>{$('fOne').hidden=x;$('fReel').hidden=!x;$('tabOne').setAttribute('aria-pressed',!x);$('tabReel').setAttribute('aria-pressed',x)};
 $('tabOne').onclick=()=>tab(false);$('tabReel').onclick=()=>tab(true);
 $('who').onchange=()=>$('order').placeholder='例：'+(EX[$('who').value]||'年末の経理をAIで楽にするネタを10案出して');
-$('floor').onclick=e=>{const b=e.target.closest('[data-staff]');if(b)show({k:'staff',id:b.dataset.staff})};
-$('jobs').onclick=e=>{const b=e.target.closest('.job');if(b)show(b.dataset.job?{k:'job',id:b.dataset.job}:{k:'reel',id:b.dataset.reel})};
+$('floor').onclick=e=>{const b=e.target.closest('[data-staff]');if(b)showStaff(b.dataset.staff)};
+$('jobs').onclick=e=>{const b=e.target.closest('.job');if(b)show(b.dataset.past?{k:'past',id:+b.dataset.past}:b.dataset.job?{k:'job',id:b.dataset.job}:{k:'reel',id:b.dataset.reel})};
 $('filter').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;draw()}};
 $('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};$('dlg').onclose=()=>{open=null};
 const F=['who','order','theme','goal','memo'];
-const snap=()=>({f:F.map(i=>$(i).value),reel:!$('fReel').hidden,drafts,open});
+const snap=()=>({f:F.map(i=>$(i).value),reel:!$('fReel').hidden,drafts,open:open&&{...open,seen:null}});
 for(const i of F)$(i).addEventListener('input',()=>hot?.snapshot?.(snap));
 
 async function start(old){
