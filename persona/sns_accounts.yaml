@@ -1,0 +1,53 @@
+# AI社員が担当するSNSアカウント（正本）。足す・消す・事業を変えるときは、ここだけを直す。
+# 直したあと: python3 -m pytest tests/test_staff_board.py → docs/apps/staff-board.md の手順でボードを更新する。
+# 「（仮）」が付いた項目は代表に未確認。決まったら（仮）を外して書き直す。
+
+# 指示にアカウントの指定が無いときに使う
+default: ai-ig
+
+businesses:
+  ai:
+    name: "AI事業部"
+    goal: "AI導入支援（15万〜60万円）の問い合わせ・30分無料相談の予約"
+    target: "中小企業の経営者・個人事業主（20〜50代）。AIを使いたいが何から始めればいいかわからない人"
+    cta: "保存・フォロー・無料相談のどれか1つ"
+  entertainment:
+    name: "エンタメ事業"
+    goal: "作品（ドラマ・MV）の視聴とフォロワーを増やす（仮）"
+    target: "ドラマは20〜50代の夫婦・主婦、MVは歌や音楽が好きな人（仮）"
+    cta: "続きを見る・フォローのどれか1つ。AI導入支援の宣伝は混ぜない"
+  liver:
+    name: "ライバー事務所"
+    goal: "所属ライバーの応募を増やす"
+    target: "歌や配信が好きな人、副業を探している人、主婦（20〜50代）"
+    cta: "応募ページ https://kazuto-post-generator.onrender.com/audition への案内（受付中かは人が確認する）"
+
+# 投稿の種類ごとの作り方
+kinds:
+  AI活用: "悩み → 解決（手順は3つまで）→ CTA。社員ごとの手順どおりに作る。"
+  ドラマ: "解説にしない。冒頭で事件や気になる一言 → やり取り → 意外な結末か続きが気になる終わり方。登場人物・関係・場面・セリフ・画面を書く。セリフは話し言葉で、登場人物の設定は前の話とそろえる。実績や手順の紹介は入れない。"
+  MV: "曲が主役。使う曲（自社曲か権利を確認できた曲）と切り出す部分を最初に決め、歌詞・サビの頭にカットを合わせる。セリフやナレーションは入れない。曲名や歌詞が渡されていなければ「未確認」と書き、作らない。"
+  募集: "だれに向けた募集か → 事務所でできること → 応募方法。収入の額・保証・「必ず稼げる」は書かない。条件やサポート内容は、渡された事実だけを書き、無ければ「未確認」とする。未成年は保護者の同意が必要と添える。"
+
+platforms:
+  instagram: {name: "Instagram", url: "https://www.instagram.com/{}/", write: "縦9:16。カバー文字とキャプション（1行目で中身が分かる）・ハッシュタグ5個まで。"}
+  tiktok: {name: "TikTok", url: "https://www.tiktok.com/@{}", write: "縦9:16。冒頭1〜2秒で見せ場。説明文は短く、検索される言葉を入れる。"}
+  youtube: {name: "YouTube", url: "https://www.youtube.com/@{}", write: "縦のショート。タイトルは100文字以内で、内容が分かる言葉を前に置く。説明文と、次に見せる関連動画も書く。"}
+  x: {name: "X", url: "https://x.com/{}", write: "本文は全角140文字以内。1行目で止める。ハッシュタグは2個まで。動画なしでも意味が通る文にする。"}
+
+# 1行 = 1アカウント × 1種類（同じアカウントで2種類出すときは2行に分ける）
+accounts:
+  - {id: ai-ig, business: ai, platform: instagram, format: "リール", kind: "AI活用", handle: "eternaldct.ai"}
+  - {id: ai-x, business: ai, platform: x, format: "投稿", kind: "AI活用", handle: "eterdc_publrela", note: "広報担当・木村來未として書く。人物設定と口調は persona/config.yaml（ていねいなですます調に少しカジュアル）"}
+  - {id: ai-tiktok, business: ai, platform: tiktok, format: "動画", kind: "AI活用", handle: "kazuto.0223", note: "事業はAI事業部（仮）"}
+  - {id: drama-youtube, business: entertainment, platform: youtube, format: "ショート", kind: "ドラマ", handle: "uchinofufu_drama"}
+  - {id: drama-tiktok, business: entertainment, platform: tiktok, format: "動画", kind: "ドラマ", handle: "dct.creator.kazuto"}
+  - {id: drama-ig, business: entertainment, platform: instagram, format: "リール", kind: "ドラマ", handle: "kazutoaiauto"}
+  - {id: drama-x, business: entertainment, platform: x, format: "投稿", kind: "ドラマ", handle: "kazuto_AI_auto"}
+  - {id: mv-youtube, business: entertainment, platform: youtube, format: "ショート", kind: "MV", handle: "RESONANCEMV"}
+  - {id: mv-tiktok, business: entertainment, platform: tiktok, format: "動画", kind: "MV", handle: "dct.creator.kazuto"}
+  - {id: mv-ig, business: entertainment, platform: instagram, format: "リール", kind: "MV", handle: "kazutoaiauto"}
+  - {id: mv-x, business: entertainment, platform: x, format: "投稿", kind: "MV", handle: "kazuto_AI_auto"}
+  - {id: liver-ig, business: liver, platform: instagram, format: "リール", kind: "募集", handle: "eternald.c.t"}
+  - {id: liver-x, business: liver, platform: x, format: "投稿", kind: "募集", handle: "eternaldct"}
+  - {id: liver-tiktok, business: liver, platform: tiktok, format: "動画", kind: "募集", handle: "eternal...dct", note: "「...」も含めて正式なID"}

@@ -1,6 +1,6 @@
 ---
 name: ig-dm-handler
-description: インスタのDM（問い合わせ・相談）への返信文を作りたい時に任せる。
+description: SNSのDM（問い合わせ・相談）への返信文を作りたい時に任せる。
 tools: Read, Write, Edit, Glob, Grep
 ---
 

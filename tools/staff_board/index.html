@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>AI社員ボード</title>
-<meta name="claude:search" content="AI社員20人を部署ごとの席に並べた管理画面。社員を選んで指示を出すと、その場で成果物が届き、OK・やり直しを付けて一覧で確認できる。リール1本分をリサーチから編集まで流す機能もある。グレーの操作盤のような見た目。AIチーム管理、エージェントのダッシュボード、仕事の依頼ボード。">
+<meta name="claude:search" content="AI社員20人を部署ごとの席に並べた管理画面。社員と投稿先のSNSアカウントを選んで指示を出すと、その場で成果物が届き、OK・やり直しを付けて一覧で確認できる。ショート動画1本分をリサーチから編集まで流す機能もある。グレーの操作盤のような見た目。AIチーム管理、エージェントのダッシュボード、仕事の依頼ボード。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
@@ -33,6 +33,7 @@ form{display:grid;gap:12px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:
 .seat:hover{border-color:var(--ink)}.seat svg{width:76px;height:58px}.seat strong{font-size:14px}.seat em{font-style:normal;font-size:13px;color:var(--dim)}
 .seat.review{border:2px solid var(--red)}.seat.review em,.st-review,.st-error,.st-lost{color:var(--red);font-weight:700}
 .seat.working .scr{fill:#ffd34d;animation:b 1.4s infinite alternate}@keyframes b{to{opacity:.45}}
+.sns{background:var(--bg);border-top:1px solid var(--line);padding:24px max(16px,3vw) 28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}.sns h2{margin-bottom:8px}.acc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}.acc button{text-align:left;line-height:1.35;border-color:transparent;overflow-wrap:anywhere}.acc button:hover{border-color:var(--ink)}.acc button[aria-pressed=true]{border:2px solid var(--red)}.acc a{display:grid;place-items:center;min-width:56px;min-height:44px;color:inherit;font-size:14px}
 .list{padding:28px max(16px,3vw) 56px;background:var(--panel);display:grid;gap:14px}
 .job{display:grid;grid-template-columns:9em 9em minmax(0,1fr) 7em;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 4px;background:none}
 .job:hover{background:var(--bg)}.job span:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -58,7 +59,8 @@ details summary{cursor:pointer;min-height:44px;padding:10px 0}
 <section class="left">
  <h1>AI社員ボード</h1>
  <div class="nums"><div><b id="nReview">0</b><span>あなたの確認待ち</span></div><div><b id="nWork">0</b><span>作業中</span></div><div><b id="nDone">0</b><span>OK済み</span></div></div>
- <div class="row tabs"><button type="button" id="tabOne" aria-pressed="true">1人に頼む</button><button type="button" id="tabReel" aria-pressed="false">リールを1本作る</button></div>
+ <div class="row tabs"><button type="button" id="tabOne" aria-pressed="true">1人に頼む</button><button type="button" id="tabReel" aria-pressed="false">動画を1本作る</button></div>
+ <div><label for="acct">どのSNS向け</label><select id="acct"></select></div>
  <form id="fOne">
   <div><label for="who">だれに</label><select id="who"></select></div>
   <div><label for="order">指示</label><textarea id="order" placeholder="例：年末の経理をAIで楽にするネタを10案出して"></textarea></div>
@@ -75,6 +77,7 @@ details summary{cursor:pointer;min-height:44px;padding:10px 0}
 </section>
 <section class="floor" id="floor"><p>社員を読み込んでいます…</p></section>
 </main>
+<section class="sns" id="sns"></section>
 <section class="list">
  <div class="row" style="justify-content:space-between"><h2>仕事の一覧</h2><div class="row filter" id="filter"></div></div>
  <div id="jobs"></div>
@@ -94,7 +97,7 @@ const S_IDEA=1,S_SCRIPT=4,S_REVIEW=7;
 const STEP={'ig-idea-generator':'候補を3案出し、最後に1案に絞って理由を書く。'};
 const LABEL={working:'作業中',review:'確認待ち',done:'OK済み',error:'失敗',lost:'中断',stopped:'停止',past:'以前の分'};
 const ERR={rate_limited:'Claudeの利用上限か、混雑で止まりました。時間をおいてやり直してください。',not_granted:'このページがClaudeを使う許可がありません。ページを開き直し、許可してください。',session_expired:'claude.aiにログインし直してください。',refused:'この内容は引き受けられませんでした。指示を変えてください。',sampling_disabled:'このアカウントではClaudeを呼び出せません。',prompt_too_large:'文章が長すぎます。短くしてください。'};
-let staff=[],common={},past=[],byId={},jobs=new Map(),reels=new Map(),live=new Map(),liveReel=new Set(),db=null,sample=null,web=false,filter='all',open=null,drafts={};
+let staff=[],common={},past=[],byId={},accs=[],accDef='',jobs=new Map(),reels=new Map(),live=new Map(),liveReel=new Set(),db=null,sample=null,web=false,filter='all',open=null,drafts={};
 const hot=self.claude?.hot;
 const now=()=>Date.now(), uid=()=>now().toString(36)+Math.random().toString(36).slice(2,7);
 const day=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
@@ -121,7 +124,7 @@ function seat(s){const mine=[...jobs.values()].filter(j=>j.staff===s.id),w=mine.
  if(w)return['working','作業中'];if(r)return['review','確認待ち '+r+'件'];
  const n=outputs(s.id).length;return['',n?`成果物 ${n}件`:'成果物なし']}
 // その社員の成果物（新しい順）。ボードの仕事と、リポジトリにある以前の分
-function outputs(id){return [...[...jobs.values()].filter(j=>j.staff===id&&last(j).a&&!live.has(j.id)).sort((a,b)=>b.updated-a.updated).map(j=>({key:j.id,j,s:LABEL[state(j)],c:state(j),t:j.reel?'リール：'+(reels.get(j.reel)?.theme||'テーマおまかせ'):j.turns[0].q,d:day(j.updated),text:last(j).a})),
+function outputs(id){return [...[...jobs.values()].filter(j=>j.staff===id&&last(j).a&&!live.has(j.id)).sort((a,b)=>b.updated-a.updated).map(j=>({key:j.id,j,s:LABEL[state(j)],c:state(j),t:j.reel?'動画：'+(reels.get(j.reel)?.theme||'テーマおまかせ'):j.turns[0].q,d:day(j.updated)+(j.acc?'　'+tname(j.acc):''),text:last(j).a})),
  ...past.map((p,i)=>({key:'p'+i,s:'以前の分',t:p.theme,d:p.date,text:p.text,p})).filter(x=>x.p.staff===id)]}
 
 function drawFloor(){const ds=[...DEPTS,...new Set(staff.map(s=>s.dept).filter(d=>!DEPTS.includes(d)))];let i=0;
@@ -129,8 +132,8 @@ function drawFloor(){const ds=[...DEPTS,...new Set(staff.map(s=>s.dept).filter(d
  $('floor').innerHTML=ds.map(d=>{const m=staff.filter(s=>s.dept===d);return m.length?`<div class="dept"><h2>${esc(d)}</h2>${m.map(s=>{const[c,t]=seat(s);return `<button type="button" class="seat ${c}" data-staff="${esc(s.id)}">${lamp(c,i++)}<strong>${esc(s.role)}</strong><em>${esc(t)}</em></button>`}).join('')}</div>`:''}).join('');
  if(had)$('floor').querySelector(`[data-staff="${CSS.escape(had)}"]`)?.focus()}
 
-function rows(){const a=[...jobs.values()].filter(j=>!j.reel).map(j=>({id:j.id,k:'job',s:state(j),n:byId[j.staff]?.role||j.staff,t:j.turns[0].q,u:j.updated}));
- for(const r of reels.values())a.push({id:r.id,k:'reel',s:rstate(r),n:'リール制作',t:r.theme||'テーマおまかせ',u:r.updated});
+function rows(){const a=[...jobs.values()].filter(j=>!j.reel).map(j=>({id:j.id,k:'job',s:state(j),n:byId[j.staff]?.role||j.staff,a:j.acc,t:j.turns[0].q,u:j.updated}));
+ for(const r of reels.values())a.push({id:r.id,k:'reel',s:rstate(r),n:'動画制作',a:r.acc,t:r.theme||'テーマおまかせ',u:r.updated});
  past.forEach((p,i)=>a.push({id:i,k:'past',s:'past',n:byId[p.staff]?.role||p.staff,t:p.theme,u:new Date(p.date+'T00:00').getTime(),d:p.date}));
  return a.sort((x,y)=>y.u-x.u)}
 
@@ -138,20 +141,32 @@ function draw(){if(!staff.length)return;drawFloor();const all=rows(),c=s=>all.fi
  $('nReview').textContent=c('review');$('nWork').textContent=[...jobs.values()].filter(j=>state(j)==='working').length;$('nDone').textContent=c('done');
  $('filter').innerHTML=[['all','すべて'],['review','確認待ち'],['working','作業中'],['done','OK済み'],['past','以前の分']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filter===k}">${l}</button>`).join('');
  const v=all.filter(r=>filter==='all'||r.s===filter);
- $('jobs').innerHTML=v.length?v.map(r=>`<button type="button" class="job" data-${r.k}="${esc(r.id)}"><span class="st-${r.s}">${LABEL[r.s]}</span><span>${esc(r.n)}</span><span>${esc(r.t)}</span><span class="small">${r.d||day(r.u)}</span></button>`).join(''):`<p class="empty">${filter==='all'?'まだ仕事はありません。上の欄から最初の指示を出すと、ここに届きます。':'この状態の仕事はありません。'}</p>`}
+ $('jobs').innerHTML=v.length?v.map(r=>`<button type="button" class="job" data-${r.k}="${esc(r.id)}"><span class="st-${r.s}">${LABEL[r.s]}</span><span>${esc(r.n)}</span><span>${esc(r.t)}${r.a?`<br><span class="small">${esc(tname(r.a))}</span>`:''}</span><span class="small">${r.d||day(r.u)}</span></button>`).join(''):`<p class="empty">${filter==='all'?'まだ仕事はありません。上の欄から最初の指示を出すと、ここに届きます。':'この状態の仕事はありません。'}</p>`}
 
-function prompt(s,ctx){return [
+// SNSの選択肢。1アカウントずつと、同じ事業・種類をまとめて頼む分
+const groups=()=>{const m=new Map();for(const a of accs){const k=a.biz+'／'+a.kind;m.set(k,[...(m.get(k)||[]),a])}return m};
+const target=v=>v?.startsWith('g:')?groups().get(v.slice(2))||[]:accs.filter(a=>a.id===v);
+const tname=v=>{const t=target(v);return !t.length?'':v.startsWith('g:')?`${v.slice(2)} ${t.length}つまとめて`:`${t[0].platform} ${t[0].kind} @${t[0].handle}`};
+const tbrief=v=>{const t=target(v);return t.length?'<担当アカウント>\n'+(t.length>1?'次の全部に出す。中身は共通にし、タイトル・説明文・ハッシュタグなどSNSで変わる部分だけ、アカウントごとに分けて書く。\n\n':'')+t.map(a=>a.brief).join('\n\n')+'\n</担当アカウント>\n担当書やルールに「中小企業」「AI導入支援」「インスタ」とあっても、担当アカウントの目的・ターゲット・種類・SNSを優先する。成果物の先頭に「対象」を1行書く。':''};
+const accOpts=()=>[...new Set(accs.map(a=>a.biz))].map(b=>`<optgroup label="${esc(b)}">${[...groups()].filter(([k,l])=>l[0].biz===b&&l.length>1).map(([k,l])=>`<option value="g:${esc(k)}">${esc(l[0].kind)}：${l.length}つまとめて</option>`).join('')}${accs.filter(a=>a.biz===b).map(a=>`<option value="${esc(a.id)}">${esc(a.platform)}・${esc(a.kind)} @${esc(a.handle)}</option>`).join('')}</optgroup>`).join('');
+const PH={ドラマ:'例：夫婦の日常ドラマのネタを10案出して',MV:'例：この曲のMVの構成を作って：（曲名と歌詞を貼る）',募集:'例：歌好きな人に向けたライバー募集のネタを10案出して'};
+function pickAcc(v){if(!target(v).length)v=accDef;$('acct').value=v;const k=target(v)[0]?.kind;$('order').placeholder=PH[k]||'例：'+(EX[$('who').value]||'年末の経理をAIで楽にするネタを10案出して');$('theme').placeholder=k==='ドラマ'?'例：家事分担でもめた夫婦':k==='MV'?'曲名（歌詞は下の欄に貼る）':k==='募集'?'例：未経験でも配信を始められる':'例：請求書づくりをAIで時短';drawSns();hot?.snapshot?.(snap)}
+function drawSns(){const sel=new Set(target($('acct').value).map(a=>a.id)),had=document.activeElement?.dataset?.acc;
+ $('sns').innerHTML=[...new Set(accs.map(a=>a.biz))].map(b=>`<div><h2>${esc(b)}</h2>${accs.filter(a=>a.biz===b).map(a=>`<div class="acc"><button type="button" data-acc="${esc(a.id)}" aria-pressed="${sel.has(a.id)}"><strong>${esc(a.platform)}・${esc(a.kind)}</strong><br><span class="small">@${esc(a.handle)}</span></button><a href="${esc(a.url)}" target="_blank" rel="noopener" aria-label="@${esc(a.handle)} を開く">開く</a></div>`).join('')}</div>`).join('');
+ if(had)$('sns').querySelector(`[data-acc="${CSS.escape(had)}"]`)?.focus()}
+
+function prompt(s,ctx,acc){return [
 `あなたは会社のAI社員「${s.dept}／${s.role}」です。下の担当書とルールに従って、代表からの指示に日本語で答えてください。
 この場ではファイルの読み書きやコードの実行はできません。担当書が「読む」と言うファイルのうち必要なものは下に載せてあります。成果物はファイルに書かず、返事の本文にMarkdownでそのまま書いてください。
 前置きは書かず、成果物から始める。足りない情報は「未確認」と書き、推測で埋めない。${s.web&&web?'最新の情報はウェブ検索で確かめ、出典のURLを付ける。':'ウェブ検索はできないので、最新情報が要る点は「未確認」と書く。'}
 今日の日付: ${new Date().toLocaleDateString('ja-JP')}`,
 '<担当書>\n'+s.body+'\n</担当書>','<チームのルール>\n'+common.team+'\n</チームのルール>',
-s.script?'<台本の書き方>\n'+common.script+'\n</台本の書き方>':'',ctx||''].filter(Boolean).join('\n\n')}
+s.script?'<台本の書き方>\n'+common.script+'\n</台本の書き方>':'',tbrief(acc),ctx||''].filter(Boolean).join('\n\n')}
 
 async function run(j){const s=byId[j.staff],t=last(j),ctl=new AbortController();
  if(!sample){toast('この画面ではClaudeを呼び出せません。claude.aiにログインして開いてください。');j.status='stopped';return false}
  j.status='working';t.a='';t.err='';live.set(j.id,{ctl,text:''});save('jobs',j);refresh();
- const turns=[{role:'user',content:prompt(s,j.ctx)}];
+ const turns=[{role:'user',content:prompt(s,j.ctx,j.acc)}];
  for(const x of j.turns){turns.push({role:'user',content:x.q});if(x!==t&&x.a)turns.push({role:'assistant',content:x.a})}
  try{const o={signal:ctl.signal,cache:false,onText:({text})=>{const l=live.get(j.id);if(l)l.text=text;const e=document.querySelector(`[data-live="${j.id}"]`);if(e)e.textContent=text}};
   if(s.web&&web)o.webSearch=true;
@@ -168,15 +183,15 @@ const latest=(r,id)=>reelJobs(r).filter(j=>j.staff===id&&last(j).a&&j.status!=='
 async function runReel(r){if(liveReel.has(r.id))return;liveReel.add(r.id);r.status='working';r.why='';save('reels',r);refresh();
  while(r.stage<FLOW.length&&r.status==='working'){
   const ids=FLOW[r.stage],ctx='<これまでの担当の成果物>\n'+FLOW.flat().filter(i=>!ids.includes(i)||r.backs).map(i=>[i,latest(r,i)]).filter(x=>x[1]).map(([i,j])=>`## ${byId[i].role}\n${last(j).a}`).join('\n\n')+'\n</これまでの担当の成果物>';
-  const q=i=>`リールを1本作る流れの「${byId[i].role}」を担当してください。\nテーマ: ${r.theme||'おまかせ'}\n主に狙う数字: ${r.goal}\n代表から: ${r.memo||'なし'}\n${STEP[i]||''}${i===FLOW[S_REVIEW][0]?'\n1行目に必ず「判定: OK」「判定: 要修正」「判定: NG」のどれかだけを書く。NGは企画そのものが使えない場合だけ。':''}${r.backs&&r.stage<=S_REVIEW?'\nレビューで差し戻しがありました。成果物の中の最終チェックの指摘を必ず反映し、直した全文を出す。':''}\n最後に「### 次の担当へ」を3行以内で書く。`;
-  const got=await Promise.all(ids.map(i=>{const old=reelJobs(r).filter(j=>j.staff===i&&j.round===r.backs).pop();if(old&&last(old).a&&['review','done'].includes(old.status))return true;return run(newJob(i,q(i),{reel:r.id,round:r.backs,ctx}))}));
+  const q=i=>`ショート動画を1本作る流れの「${byId[i].role}」を担当してください。\nテーマ: ${r.theme||'おまかせ'}\n主に狙う数字: ${r.goal}\n代表から: ${r.memo||'なし'}\n${STEP[i]||''}${i===FLOW[S_REVIEW][0]?'\n1行目に必ず「判定: OK」「判定: 要修正」「判定: NG」のどれかだけを書く。NGは企画そのものが使えない場合だけ。':''}${r.backs&&r.stage<=S_REVIEW?'\nレビューで差し戻しがありました。成果物の中の最終チェックの指摘を必ず反映し、直した全文を出す。':''}\n最後に「### 次の担当へ」を3行以内で書く。`;
+  const got=await Promise.all(ids.map(i=>{const old=reelJobs(r).filter(j=>j.staff===i&&j.round===r.backs).pop();if(old&&last(old).a&&['review','done'].includes(old.status))return true;return run(newJob(i,q(i),{reel:r.id,round:r.backs,ctx,acc:r.acc}))}));
   if(r.halt||!got.every(Boolean)){r.status=r.halt?'stopped':'error';r.why=r.halt?'':'途中の担当が止まりました。「続きから」で再開できます。';r.halt=false;break}
   if(r.stage===S_REVIEW){const head=last(latest(r,ids[0])).a.slice(0,200),v=head.match(/判定\s*[:：]\s*\**\s*(OK|要修正|NG)/i)?.[1]?.toUpperCase();
    if(v!=='OK'){if(!v||r.backs>=2){r.status='review';r.why=v?`差し戻しが2回を超えました（判定: ${v}）。最終チェックを読んで判断してください。`:'最終チェックの判定が読み取れませんでした。内容を確認してください。';r.ask=true;break}
     r.backs++;r.stage=v==='NG'?S_IDEA:S_SCRIPT;save('reels',r);refresh();continue}}
   r.stage++;save('reels',r);refresh()}
  if(r.status==='working')r.status='review';
- liveReel.delete(r.id);save('reels',r);refresh();toast(r.status==='review'?'リール1本分が届きました。確認してください。':'リール制作が止まりました。')}
+ liveReel.delete(r.id);save('reels',r);refresh();toast(r.status==='review'?'動画1本分が届きました。確認してください。':'動画制作が止まりました。')}
 
 // ---- 詳細 ----
 const btn=(t,f,c)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(c)b.className=c;b.onclick=f;return b};
@@ -192,11 +207,12 @@ function refresh(force){if(!open||(!force&&!$('dlg').open))return;const b=$('dbo
  if(open.k==='staff')viewStaff(b,byId[open.id]);else if(open.k==='job')viewJob(b,jobs.get(open.id));else if(open.k==='reel')viewReel(b,reels.get(open.id));else viewPast(b,past[open.id]);
  $('dlg').scrollTop=force?0:y;if(!force&&f?.startsWith('ask-')&&$(f)){$(f).focus();$(f).setSelectionRange(p,p)}}
 const showStaff=id=>show({k:'staff',id,tab:outputs(id).length||[...live.keys()].some(k=>jobs.get(k)?.staff===id)?'out':'ask',seen:null});
+const accPick=()=>{const d=el(`<div><label for="ask-acct">どのSNS向け</label><select id="ask-acct">${accOpts()}</select></div>`),x=d.querySelector('select');x.value=$('acct').value;x.onchange=()=>pickAcc(x.value);return d};
 function viewStaff(b,s){$('dt').textContent=`${s.dept}　${s.role}`;const o=open,outs=outputs(s.id);
  const t=document.createElement('div');t.className='row tabs';
  for(const[k,l]of[['out',`成果物 ${outs.length}件`],['ask','指示を出す']]){const x=btn(l,()=>{o.tab=k;refresh(true)});x.setAttribute('aria-pressed',o.tab===k);t.append(x)}
  b.append(t);
- if(o.tab==='ask'){b.append(el(`<p>${esc(s.duty)}</p>`),askBox(s.id,'指示',EX[s.id]||s.when,v=>{const j=newJob(s.id,v);run(j);show({k:'job',id:j.id})}));
+ if(o.tab==='ask'){b.append(el(`<p>${esc(s.duty)}</p>`),accPick(),askBox(s.id,'指示',PH[target($('acct').value)[0]?.kind]?'この担当に頼むこと':EX[s.id]||s.when,v=>{const j=newJob(s.id,v,{acc:$('acct').value});run(j);show({k:'job',id:j.id})}));
   b.append(el(`<div><h3>やること</h3><ul>${s.todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div><div><h3>出す物</h3><p>${esc(s.output)}</p></div>`));return}
  for(const k of live.keys()){const j=jobs.get(k);if(j?.staff===s.id)b.append(btn('いま作業中の内容を見る',()=>show({k:'job',id:k})))}
  if(!outs.length)b.append(el('<p class="empty">まだ成果物はありません。「指示を出す」から頼めます。</p>'));
@@ -209,11 +225,11 @@ function viewPast(b,p){$('dt').textContent=byId[p.staff]?.role||p.staff;b.append
 function viewJob(b,j){if(!j)return;const s=byId[j.staff],st=state(j);$('dt').textContent=s?.role||j.staff;
  const r=document.createElement('div');r.className='row';r.append(el(`<strong class="st-${st}">${LABEL[st]}</strong>`));
  if(s)r.append(staffBtn(s.id));
- if(j.reel)r.append(btn('リール全体を見る',()=>show({k:'reel',id:j.reel})));
+ if(j.reel)r.append(btn('動画全体を見る',()=>show({k:'reel',id:j.reel})));
  if(st==='working'&&live.has(j.id))r.append(btn('止める',()=>live.get(j.id)?.ctl.abort()));
  if(['error','lost','stopped'].includes(st)&&s&&!j.reel)r.append(btn('もう一度やる',()=>run(j),'go'));
  if(st==='review'&&!j.reel)r.append(btn('OKにする',()=>{j.status='done';save('jobs',j);refresh()},'go'));
- if(last(j).a&&st!=='working')r.append(copyBtn(last(j).a));b.append(r);
+ if(last(j).a&&st!=='working')r.append(copyBtn(last(j).a));b.append(r);if(j.acc)b.append(el(`<p class="small">${esc(tname(j.acc))}</p>`));
  [...j.turns].reverse().forEach((t,i)=>{const d=document.createElement('div');d.className='turn';d.append(el(`<div class="ask">${esc(t.q)}</div>`));
   if(i===0&&st==='working'){const p=document.createElement('div');p.className='plain';p.dataset.live=j.id;p.textContent=live.get(j.id)?.text||(live.has(j.id)?'考えています…（1〜2分かかることがあります）':'別の画面で作業中です。');d.append(p)}
   else{if(t.err)d.append(el(`<p class="st-error">${esc(t.err)}</p>`));if(t.a)d.append(md(t.a));if(t.src?.length)d.append(el(`<details><summary>調べたページ ${t.src.length}件</summary><ul>${t.src.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></li>`).join('')}</ul></details>`))}
@@ -222,8 +238,8 @@ function viewJob(b,j){if(!j)return;const s=byId[j.staff],st=state(j);$('dt').tex
  if(st!=='working'&&!j.reel)b.append(delBtn('jobs',[j]))}
 function delBtn(kind,list){let armed=false;const x=btn('この仕事を消す',async()=>{if(!armed){armed=true;x.textContent='本当に消す（元に戻せません）';return}
  $('dlg').close();for(const o of list){const k=o.turns?'jobs':'reels';try{if(db)await db.doc(k+'/'+o.id).delete();(k==='jobs'?jobs:reels).delete(o.id)}catch{toast('消せませんでした。')}}draw()});return x}
-function viewReel(b,r){if(!r)return;const st=rstate(r),js=reelJobs(r);$('dt').textContent='リール：'+(r.theme||'テーマおまかせ');
- const h=document.createElement('div');h.className='row';h.append(el(`<strong class="st-${st}">${LABEL[st]}</strong><span class="small">狙う数字：${esc(r.goal)}　差し戻し：${Number(r.backs)}回</span>`));
+function viewReel(b,r){if(!r)return;const st=rstate(r),js=reelJobs(r);$('dt').textContent='動画：'+(r.theme||'テーマおまかせ');
+ const h=document.createElement('div');h.className='row';h.append(el(`<strong class="st-${st}">${LABEL[st]}</strong><span class="small">狙う数字：${esc(r.goal)}　差し戻し：${Number(r.backs)}回</span><span class="small">${esc(tname(r.acc))}</span>`));
  if(liveReel.has(r.id))h.append(btn('止める',()=>{r.halt=true;js.forEach(j=>live.get(j.id)?.ctl.abort())}));
  else if(['error','lost','stopped'].includes(st))h.append(btn('続きから',()=>runReel(r),'go'));
  if(st==='review'&&r.ask)h.append(btn('このまま編集へ進める',()=>{r.ask=false;r.stage=S_REVIEW+1;runReel(r)},'go'));
@@ -240,25 +256,28 @@ const ready=()=>sample?true:(toast('Claudeに接続中です。数秒待って�
 $('fOne').onsubmit=async e=>{e.preventDefault();const q=$('order').value.trim();if(!q)return $('order').focus();if(!ready())return;let id=$('who').value;const b=e.submitter;
  if(!id){b.disabled=true;b.textContent='担当を決めています…';try{const a=await sample.json('次の指示にいちばん合う社員を1人選ぶ。{"id":"..."} のJSONだけを返す。\n社員:\n'+staff.map(s=>`${s.id}: ${s.when}`).join('\n')+'\n\n指示:\n'+q,{modelTier:'quick'});id=byId[a?.id]?a.id:''}catch(x){toast(ERR[x?.code]||'')}
   b.disabled=false;b.textContent='指示を出す';if(!id)return toast('担当を決められませんでした。「だれに」で選んでください。')}
- $('order').value='';const j=newJob(id,q);run(j);show({k:'job',id:j.id})};
-$('fReel').onsubmit=e=>{e.preventDefault();if(!ready())return;const r={id:uid(),theme:$('theme').value.trim(),goal:$('goal').value,memo:$('memo').value.trim(),stage:0,backs:0,status:'working',created:now(),updated:now()};$('theme').value=$('memo').value='';reels.set(r.id,r);runReel(r);show({k:'reel',id:r.id})};
+ $('order').value='';const j=newJob(id,q,{acc:$('acct').value});run(j);show({k:'job',id:j.id})};
+$('fReel').onsubmit=e=>{e.preventDefault();if(!ready())return;const r={id:uid(),acc:$('acct').value,theme:$('theme').value.trim(),goal:$('goal').value,memo:$('memo').value.trim(),stage:0,backs:0,status:'working',created:now(),updated:now()};$('theme').value=$('memo').value='';reels.set(r.id,r);runReel(r);show({k:'reel',id:r.id})};
 const tab=x=>{$('fOne').hidden=x;$('fReel').hidden=!x;$('tabOne').setAttribute('aria-pressed',!x);$('tabReel').setAttribute('aria-pressed',x)};
 $('tabOne').onclick=()=>tab(false);$('tabReel').onclick=()=>tab(true);
-$('who').onchange=()=>$('order').placeholder='例：'+(EX[$('who').value]||'年末の経理をAIで楽にするネタを10案出して');
+$('who').onchange=()=>pickAcc($('acct').value);$('acct').onchange=()=>pickAcc($('acct').value);
+$('sns').onclick=e=>{const b=e.target.closest('[data-acc]');if(b){pickAcc(b.dataset.acc);$('acct').scrollIntoView({block:'center'});toast(tname(b.dataset.acc)+' 向けに切り替えました。上の欄から指示できます。')}};
 $('floor').onclick=e=>{const b=e.target.closest('[data-staff]');if(b)showStaff(b.dataset.staff)};
 $('jobs').onclick=e=>{const b=e.target.closest('.job');if(b)show(b.dataset.past?{k:'past',id:+b.dataset.past}:b.dataset.job?{k:'job',id:b.dataset.job}:{k:'reel',id:b.dataset.reel})};
 $('filter').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;draw()}};
 $('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};$('dlg').onclose=()=>{open=null};
-const F=['who','order','theme','goal','memo'];
+const F=['who','order','theme','goal','memo','acct'];
 const snap=()=>({f:F.map(i=>$(i).value),reel:!$('fReel').hidden,drafts,open:open&&{...open,seen:null}});
 for(const i of F)$(i).addEventListener('input',()=>hot?.snapshot?.(snap));
 
 async function start(old){
- try{const[a,h]=await Promise.all(['staff.json','history.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()})));staff=a.staff;common=a.common;past=h}
+ try{const[a,h]=await Promise.all(['staff.json','history.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()})));staff=a.staff;common=a.common;accs=a.accounts.list;accDef=a.accounts.default;past=h}
  catch{$('floor').innerHTML='<p>社員の情報を読み込めませんでした。ページを開き直してください。</p>';return}
  byId=Object.fromEntries(staff.map(s=>[s.id,s]));
  $('who').innerHTML='<option value="">おまかせ（合う社員を選ぶ）</option>'+[...new Set([...DEPTS,...staff.map(s=>s.dept)])].map(d=>`<optgroup label="${esc(d)}">${staff.filter(s=>s.dept===d).map(s=>`<option value="${esc(s.id)}">${esc(s.role)}</option>`).join('')}</optgroup>`).join('');
+ $('acct').innerHTML=accOpts();
  if(old?.f){F.forEach((i,n)=>$(i).value=old.f[n]??'');tab(!!old.reel);drafts=old.drafts||{}}
+ pickAcc($('acct').value&&old?.f?$('acct').value:accDef);
  draw();
  self.claude?.use?.('sample').then(async s=>{sample=s;if(!s)$('note').textContent='この画面ではClaudeを呼び出せないため、指示は出せません。claude.aiにログインして開いてください。';else web=!!(await s.limits().catch(()=>null))?.webSearch});
  const d=await(self.claude?.use?.('db')??null);

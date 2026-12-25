@@ -28,6 +28,15 @@ def test_reel_flow_uses_existing_staff():
     assert {i for v in board.REEL_FILES.values() for i in v} <= ids
 
 
+def test_accounts_are_complete():
+    acc = board.accounts()
+    ids = [a["id"] for a in acc["list"]]
+    assert len(ids) == len(set(ids)) and acc["default"] in ids
+    keys = [(a["platform"], a["handle"], a["kind"]) for a in acc["list"]]
+    assert len(keys) == len(set(keys))
+    assert all(a["url"].startswith("https://") and a["handle"] in a["url"] for a in acc["list"])
+
+
 def test_shared_files_are_split_by_writer():
     text = "# 02\n前書き\n\n## ネタ出し\nA\n### 小見出し\nB\n\n## 構成\nC\n"
     assert board.own_part(text, ("ネタ出し",)) == "## ネタ出し\nA\n### 小見出し\nB"

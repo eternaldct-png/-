@@ -61,6 +61,7 @@ eternaldct-png/- は ETERNAL d.c.t の投稿自動化 & グッズ販売サイト
 ## インスタ運用 AI社員チーム（.claude/agents/ig-*.md）
 
 AI社員20人（5部署×4人）。共通の前提は `docs/instagram_team.md`。
+**担当はインスタだけではない**: TikTok・YouTubeショート・X を含むアカウントの一覧は `persona/sns_accounts.yaml`（正本）。仕事の前にどのアカウント向けかを決め、その事業の目的・種類（AI活用／ドラマ／MV／募集）に合わせる。
 成果物は `instagram/` 配下に置く。投稿・コメント返信・DM送信は人が行う（AI社員は下書きまで）。
 
 **「リールを1本作って」と頼まれたら** スキル `.claude/skills/ig-reel-pipeline/SKILL.md` の流れで進める:

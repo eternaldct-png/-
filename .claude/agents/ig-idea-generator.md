@@ -12,7 +12,7 @@ tools: Read, Write, Edit, Glob, Grep
 ## やること
 - `instagram/research/` を読み、ネタを30案出す
 - 各案を「問い合わせ向き／フォロワー向き」に分類する
-- ターゲット（中小企業の経営者・個人事業主）の悩みに紐づける
+- 対象アカウントのターゲット（`persona/sns_accounts.yaml`）の悩み・見たいものに紐づける
 
 ## 出す物
 `instagram/plan/ideas.md` に追記（ネタ／狙い／ターゲットの悩み／元ネタ）

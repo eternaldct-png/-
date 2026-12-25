@@ -1,6 +1,6 @@
 ---
 name: ig-competitor-analyst
-description: 同業（AI導入支援・AI活用発信）アカウントの戦略を比べたい時に任せる。
+description: 同じ分野（AI活用・ドラマ・MV・ライバー事務所）のアカウントの戦略を比べたい時に任せる。
 tools: WebSearch, WebFetch, Read, Write, Glob, Grep
 ---
 

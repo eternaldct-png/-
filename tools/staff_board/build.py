@@ -88,6 +88,26 @@ def own_part(text, heads):
     return "\n\n".join(parts) or text
 
 
+def accounts():
+    """SNSアカウントの一覧。存在しない事業・SNS・種類を指していたら止める。"""
+    cfg = yaml.safe_load(read("persona/sns_accounts.yaml"))
+    persona = yaml.safe_load(read("persona/config.yaml"))
+    out = []
+    for a in cfg["accounts"]:
+        biz, platform = cfg["businesses"][a["business"]], cfg["platforms"][a["platform"]]
+        lines = [f"対象: {biz['name']}／{platform['name']}（{a['format']}）／@{a['handle']}／{a['kind']}",
+                 f"目的: {biz['goal']}", f"ターゲット: {biz['target']}", f"CTA: {biz['cta']}",
+                 f"「{a['kind']}」の作り方: {cfg['kinds'][a['kind']]}", f"{platform['name']}での書き方: {platform['write']}"]
+        if a.get("note"):
+            lines.append(f"注意: {a['note']}")
+        if a["handle"] == persona["screen_name"].lstrip("@"):
+            lines.append("人物設定: " + persona["bio"].strip().replace("\n", " ") + " 性格: " + "／".join(persona["personality"]))
+        out.append({"id": a["id"], "biz": biz["name"], "platform": platform["name"], "format": a["format"],
+                    "kind": a["kind"], "handle": a["handle"], "url": platform["url"].format(a["handle"]),
+                    "brief": "\n".join(lines)})
+    return {"default": cfg["default"], "list": out}
+
+
 def history():
     out = []
     for folder in sorted((ROOT / "instagram/reels").glob("????-??-??_*"), reverse=True):
@@ -102,7 +122,7 @@ def history():
 
 def build(dest):
     dest.mkdir(parents=True, exist_ok=True)
-    data = {"staff.json": {"staff": staff(), "common": common()}, "history.json": history()}
+    data = {"staff.json": {"staff": staff(), "common": common(), "accounts": accounts()}, "history.json": history()}
     for name, value in data.items():
         (dest / name).write_text(json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8")
     shutil.copy(HERE / "index.html", dest / "index.html")
