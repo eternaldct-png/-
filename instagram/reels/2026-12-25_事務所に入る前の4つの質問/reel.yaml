@@ -1,0 +1,30 @@
+# 動画のひな形（tools/reel_maker）に渡す台本。書き方は docs/apps/reel-maker.md
+design: tunnel
+scenes:
+  - {type: title, say: ["事務所に入る前、", "この4つを聞いて"], lines: [事務所に, 入る前に], hit: 4つ, hit_small: 聞いて}
+  - {type: choices, jump: true, say: ["ライバー事務所、", なんとなく決めるの, 不安ですよね], items: [事務所A, 事務所B, 事務所C], label: なんとなくで決めて平気？, q_at: 2}
+  - {type: number, say: [1つ目。, 費用はかかりますか？], n: 1, label: 費用}
+  - type: rows
+    say: ["入所金、月額、", 辞めるときの費用まで]
+    items: [{text: 入所金, at: 0}, {text: 月額, at: 0.5}, {text: 辞める時の費用, at: 1}]
+  - {type: number, say: [2つ目。, 配信しない月は, どうなりますか？], n: 2, label: 配信しない月, tags: [{text: 条件はどうなる？, at: 2}]}
+  - {type: turn, say: ["ノルマなしでも、", 条件が変わることが, あります], from: ノルマなし, to: 条件が変わることも}
+  - {type: number, say: [3つ目。, "契約は何年で、", どう辞めますか？], n: 3, label: 契約, tags: [{text: 何年？, at: 1.5}, {text: 辞め方は？, at: 2}]}
+  - {type: calendar, say: [更新をやめる期限を, 聞くと安心です], label: 更新を止める期限は？}
+  - {type: number, say: [4つ目。, 報酬の割合は, 何に対してですか？], n: 4, label: 報酬の割合, tags: [{text: 何の○%？, at: 2}]}
+  - {type: compare, say: ["同じ割合でも、", 元の金額で, 受け取る額が変わります], badge: ○%, top: 元の金額, bottom: 受け取る額}
+  - type: list
+    say: [この4つは、どの事務所の面談でも使えます]
+    hide_caption: true
+    title: 事務所に入る前に聞く4つ
+    items: [[費用, 入所金・月額・退所の費用は？], [配信しない月, 条件はいつ、どう変わる？], [契約, 何年？更新を止める期限は？], [報酬の割合, どの金額に対する割合？]]
+    save: 保存して面談で使う
+    notes: [ライバー相談は18歳以上の方が対象です, 配信にはiPhoneかiPadが必要です]
+  - type: facts
+    quiet: true
+    say: [うちは入所金も, 月額も0円。, 契約は1年の, 自動更新です]
+    title: ETERNAL d.c.tの場合
+    cards: [{name: 入所金, value: 0円, at: 0.4}, {name: 月額, value: 0円, at: 1}]
+    wide: {name: 契約, value: 1年・自動更新, at: 2}
+  - {type: check, quiet: true, say: ["残りも面談で、", 書面を見ながら, 答えます], paper: 契約書, label: 条件は書面で説明}
+  - {type: chat, say: [公式LINEで, 「ライバー相談」と, 送ってください], title: 公式LINEで相談, message: ライバー相談, note: 18歳以上の方が対象です}

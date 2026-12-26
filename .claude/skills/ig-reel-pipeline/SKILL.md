@@ -19,7 +19,7 @@ description: 「リールを1本作って」「リール作って」と頼まれ
 4. `00_brief.md` に テーマ・狙う数字・頼まれた文面 を書く。
 5. CLAUDE.md の「🔒 インスタAI社員の絶対ルール」を全員に守らせる（各依頼文に「絶対ルールを守る」と書く）。
 
-## 1〜5. 担当の順番と受け渡し
+## 1〜6. 担当の順番と受け渡し
 
 | 段階 | 呼ぶ社員（→は順番、＋は同時に呼んでよい） | 読む | 書く |
 |---|---|---|---|
@@ -28,6 +28,7 @@ description: 「リールを1本作って」「リール作って」と頼まれ
 | 3 台本 | `ig-script-writer` → `ig-title-writer` ＋ `ig-caption-writer` | 00〜02 | `03_script.md` / `03_script_title.md` / `03_script_caption.md` |
 | 4 レビュー | `ig-fact-checker` → `ig-content-reviewer` | 00〜03 | `04_review.md`（確認表とOK／要修正／NG） |
 | 5 編集 | `ig-video-editor` → `ig-bgm-selector` ＋ `ig-sfx-designer` ＋ `ig-thumbnail-designer` | 00〜04 | `05_edit.md` / `05_edit_bgm.md` / `05_edit_sfx.md` / `05_edit_thumbnail.md` |
+| 6 動画化（代表が録音したら） | 指揮役（`tools/reel_maker`。手順は `docs/apps/reel-maker.md`） | 03・05・録音 | `reel.yaml`、完成動画（リポジトリには入れず代表に送る） |
 
 ### 社員に渡す依頼文の型
 ```
@@ -52,5 +53,5 @@ CLAUDE.md の「🔒 インスタAI社員の絶対ルール」を守ること。
 ## 7. 仕上げ
 - `00_brief.md` の下に「## まとめ」を追記する: 採用フック／尺／狙う数字／差し戻した回数／人がやること（撮影・編集・投稿）。
 - ユーザーへの報告は、フォルダのパス・採用フック・台本の要点・レビュー結果・人がやることを短く。全文は貼らない。
-- **投稿・編集の実作業は人が行う。** AI社員が作るのは指示書と下書きまで。
+- **投稿は人が行う。** AI社員が作るのは指示書と下書きまで。撮影しない動画は、段階6のひな形で完成まで作れる。
 - 公開後に数字（保存数・シェア数・フォロー数）が出たら、`ig-data-analyst` → `ig-improvement-advisor` に `instagram/reels/〈フォルダ〉/` を渡して `06_result.md` に振り返りを書かせる（この流れの外。頼まれた時だけ）。
