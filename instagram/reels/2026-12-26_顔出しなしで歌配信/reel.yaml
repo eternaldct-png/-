@@ -1,0 +1,29 @@
+# 動画のひな形（tools/reel_maker）に渡す台本。書き方は docs/apps/reel-maker.md
+design: tunnel
+scenes:
+  - {type: title, say: ["歌は好き。", でも顔は出したくない], lines: [歌は好き, でも], hit: 顔出しNG}
+  - {type: turn, jump: true, say: [顔出しなしでも, 歌の配信はできます], from: 顔出しなし, to: 歌の配信はできる}
+  - {type: point, say: [始める前に決めるのは, 3つだけ], lines: [始める前に, 決める3つ]}
+  - {type: number, say: [1つ目。, "声だけで配信するか、", キャラクターを使うか], n: 1, label: 配信の形, tags: [{text: 声だけ, at: 1}, {text: キャラクター, at: 2}]}
+  - {type: number, say: [2つ目。, 話さないことを決める], n: 2, label: 話さないこと}
+  - type: rows
+    say: ["本名、職場、", 住む場所が分かる話]
+    items: [{text: 本名, at: 0}, {text: 職場, at: 0.5}, {text: 地元が分かる話, at: 1}]
+    mark: "×"
+  - {type: number, say: [3つ目。, 配信用のアカウントは, 普段のものと分ける], n: 3, label: アカウント, tags: [{text: 普段のSNSと分ける, at: 2}]}
+  - {type: turn, say: ["それでも、声で気づかれる", 可能性は残ります], from: 顔を隠す, to: 声で気づかれることも}
+  - {type: point, say: [だから始める前に, 決めておくんです], lines: [だから, 先に決めておく]}
+  - type: list
+    say: [この3つは、どの配信アプリで始めるときにも使えます]
+    hide_caption: true
+    title: 顔出しなしで始める前に決める3つ
+    items: [[配信の形, 声だけ？キャラクターを使う？], [話さないこと, 本名・職場・地元が分かる話], [アカウント, 配信用は普段のSNSと分ける]]
+    save: 保存して準備に使う
+    notes: [ライバー相談は18歳以上の方が対象です, 配信にはiPhoneかiPadが必要・アプリの審査あり]
+  - type: facts
+    quiet: true
+    say: [うちは顔出し自由。, 入所金と月額は0円。, 契約は1年の自動更新です]
+    title: ETERNAL d.c.tの場合
+    cards: [{name: 顔出し, value: 自由, at: 0}, {name: 入所金・月額, value: 0円, at: 1}]
+    wide: {name: 契約, value: 1年・自動更新, at: 2}
+  - {type: chat, say: [公式LINEで, 「ライバー相談」と, 送ってください], title: 公式LINEで相談, message: ライバー相談, note: 18歳以上の方が対象です}
