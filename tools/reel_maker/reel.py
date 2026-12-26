@@ -95,6 +95,36 @@ def match(captions, words):
     return out
 
 
+def snap(times, quiet):
+    """文字起こしの時刻は直前の無音を含むことがあるので、無音 quiet=[(開始, 終了)] を外して声の始まり・終わりに合わせる。"""
+    out = []
+    for a, b, hit in times:
+        for q0, q1 in quiet:
+            if q0 - 0.12 <= a < q1 < b - 0.1:
+                a = q1
+        for q0, q1 in quiet:
+            if a + 0.1 < q0 < b <= q1 + 0.12:
+                b = q0
+        out.append([round(a, 2), round(b, 2), hit])
+    return out
+
+
+def silences(a, sr=SR):
+    """0.15秒以上の無音の (開始, 終了)。"""
+    import numpy as np
+    step = sr // 100
+    level = np.array([np.sqrt(np.mean(a[i:i + step] ** 2)) for i in range(0, len(a) - step, step)])
+    out, start = [], None
+    for i, q in enumerate(np.append(level < np.percentile(level, 95) * 0.06, False)):
+        if q and start is None:
+            start = i
+        elif not q and start is not None:
+            if i - start >= 15:
+                out.append((start / 100, i / 100))
+            start = None
+    return out
+
+
 def estimate(captions):
     """録音が無いときの仮の時刻（1秒7文字）。"""
     t, out = 0.15, []
@@ -172,7 +202,7 @@ def align(d, work, model):
                                              condition_on_previous_text=False, fp16=False)
     words = [(w["word"], float(w["start"]), float(w["end"])) for s in r["segments"] for w in s["words"]]
     caps = captions_of(d)
-    times = match(caps, words)
+    times = snap(match(caps, words), silences(pcm(work / "narration.mp3")))
     (work / "times.json").write_text(json.dumps({"captions": caps, "times": times}, ensure_ascii=False), encoding="utf-8")
     for c, (a, b, hit) in zip(caps, times):
         print(f"{a:6.2f}〜{b:6.2f} {c}" + ("" if hit >= 0.6 else f"  ← 録音と合わない（一致{hit:.0%}）。聞いて確かめる"))

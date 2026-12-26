@@ -56,3 +56,8 @@ def test_no_paid_service_or_private_address():
     text = "".join(p.read_text(encoding="utf-8") for p in reel.HERE.iterdir() if p.is_file())
     for word in ("api_key", "API_KEY", "@gmail", "/tmp/claude"):
         assert word not in text
+
+
+def test_snap_moves_captions_to_where_the_voice_starts():
+    out = reel.snap([[0.0, 1.0, 1.0], [1.0, 2.4, 1.0], [2.4, 3.0, 1.0]], [(0.95, 1.3), (1.7, 1.9)])
+    assert out == [[0.0, 0.95, 1.0], [1.3, 2.4, 1.0], [2.4, 3.0, 1.0]]

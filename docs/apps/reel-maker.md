@@ -21,7 +21,7 @@
    python3 tools/reel_maker/reel.py align reel.yaml 作業フォルダ
    ```
    `voice` は長い間を詰めて音量をそろえる。言い直しは自動では消えないので、使う区間を `--keep 1.8-3.9,9.5-12.0`（秒）で指定する。
-   `align` は声と字幕の時刻合わせ。「録音と合わない」と出た行は、必ず聞いて確かめる。
+   `align` は声と字幕の時刻合わせ（字幕は声が始まる瞬間に出る）。「録音と合わない」と出た行は、必ず聞いて確かめる。
 3. `python3 tools/reel_maker/reel.py check reel.yaml 作業フォルダ` で全場面を1枚に並べて見る。「はみ出し」が出たら文字を短くする。
 4. `python3 tools/reel_maker/reel.py render reel.yaml 作業フォルダ`（45秒の動画で1分半ほど。`--seconds 8` で冒頭だけ、`--design stage` で別デザイン）。
 5. 代表に動画を送り、声・効果音・スマホでの見え方を確かめてもらう。
