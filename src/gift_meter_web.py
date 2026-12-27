@@ -31,6 +31,15 @@ gtag("config", "G-4SPWG3XRX4");
 </script>
 <script defer src="/js/analytics.js?v=91b70b15"></script>"""
 
+# ライバー募集・LINE相談の案内（ホームページ版だけ）。条件は gift.html の案内と同じ内容にする
+HOMEPAGE_CTA = """<aside class="cta" id="liver-cta">
+    <h2>聴く側から、歌う側へ</h2>
+    <p>ETERNALd.c.tは、ColorSingで歌うライバーを募集しています。入所金・月額費用は0円、顔出しは自由です。18歳以上の方が対象です。</p>
+    <a class="cta-main" id="gift-meter-line" href="/line-consult.html">LINEでライバー相談を始める</a>
+    <p class="cta-sub">友だち追加後、「ライバー相談」と1通送ってください。</p>
+    <a class="cta-link" id="gift-meter-recruit" href="/colorsing/">ライバー募集の内容を見る →</a>
+  </aside>"""
+
 bp = Blueprint("gift_meter", __name__)
 
 
@@ -53,6 +62,7 @@ def render_page(homepage=False):
         .replace("__SOURCE_URL__", str(escape(source_url)))
         .replace("__BONUS_MAX__", str(escape(config["bonus_max"])))
         .replace("__MULTIPLIER__", str(escape(config["coin_multiplier"])))
+        .replace("__CTA__", HOMEPAGE_CTA if homepage else "")
         .replace("__CONFIG_JSON__", data)
     )
     if homepage:
@@ -123,6 +133,14 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
 .notes { margin: 28px 0; font-size: 13px; color: var(--muted); }
 .notes ul { padding-left: 1.3em; }
 .notes a { color: var(--pink-dark); }
+.cta { margin: 32px 0; padding: 22px 18px; border-radius: 14px; background: #3b2933; color: #fff; text-align: center; }
+.cta h2 { margin: 0 0 8px; font-size: 19px; }
+.cta p { font-size: 14px; text-align: left; }
+.cta .cta-sub { margin-top: 8px; font-size: 13px; text-align: center; }
+.cta a { color: #fff; font-weight: 900; }
+.cta-main { display: block; margin-top: 14px; padding: 14px; border-radius: 10px; background: var(--pink-dark); text-decoration: none; }
+.cta-link { display: inline-block; margin-top: 6px; padding: 10px; font-size: 14px; }
+.cta a:focus-visible { outline-color: #fff; }
 .tray { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: #fff; border-top: 2px solid var(--pink); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
 .picked { list-style: none; max-height: 30vh; overflow-y: auto; }
 .picked li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; padding: 2px 0; }
@@ -156,6 +174,8 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
   <h2>一覧にないギフト</h2>
   <form class="field other" id="other"><label for="coins">コイン数</label><input id="coins" type="number" inputmode="numeric" min="1" max="1000000" step="1" required><button>足す</button></form>
   <p class="hint">6〜15コインの言葉入りギフトなどは、コイン数を入れて計算できます。</p>
+
+  __CTA__
 
   <section class="notes">
     <h2>この計算について</h2>
