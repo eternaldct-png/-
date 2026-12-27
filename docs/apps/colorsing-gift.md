@@ -4,7 +4,7 @@
 （`eternaldct-png/ETERNAL-` リポジトリ。このリポジトリにはページも仕組みも無い）
 
 - 正本: `colorsing-gift/gifts.csv`（ギフト）・`meta.json`（日付・履歴）・`template.html`（文章）。`gift.html` は自動生成なので直接直さない。
-- 毎月の更新: アプリのギフトトレイ「NEW」タブのスクリーンショットをもらい、
+- 毎月の更新: アプリのギフトトレイ「NEW」タブの名前とコイン数を文字でもらい（歌の配信中の画面は撮影しない。会員共通規約で禁止）、
   `python3 colorsing-gift/build.py add "名前" コイン数 --month YYYY-MM --complete` を実行する。
   詳しい手順はそのリポジトリの `.claude/skills/gift-update/SKILL.md`。
 - 代表が自分で更新するとき: Mac で `colorsing-gift/ギフトを更新する.command` をダブルクリックする。
