@@ -150,6 +150,8 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
 .qty b { min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; }
 .sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .total { font-size: 30px; line-height: 1.3; font-weight: 900; color: var(--pink-dark); font-variant-numeric: tabular-nums; }
+.clear { flex: none; white-space: nowrap; }
+.total small { margin-left: 8px; padding: 2px 8px; border: 1px solid var(--pink-dark); border-radius: 6px; font-size: 13px; font-weight: 700; vertical-align: 5px; white-space: nowrap; }
 .formula { font-size: 13px; color: var(--muted); }
 </style>
 </head>
@@ -191,7 +193,7 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
 <div class="tray"><div class="wrap">
   <ul class="picked" id="picked"></ul>
   <div class="sum">
-    <div aria-live="polite"><div class="total" id="total"></div><div class="formula" id="formula"></div></div>
+    <div aria-live="polite"><div class="total"><span id="total"></span><small>目安</small></div><div class="formula" id="formula"></div></div>
     <button class="clear" id="clear" hidden>すべて消す</button>
   </div>
 </div></div>

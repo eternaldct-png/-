@@ -27,6 +27,7 @@ class GiftMeterTest(unittest.TestCase):
         html = res.get_data(as_text=True)
         self.assertEqual(res.status_code, 200)
         self.assertIn("願いのミルキーウェイ", html)
+        self.assertIn('<span id="total"></span><small>目安</small>', html)
         self.assertNotRegex(html, r"__[A-Z_]+__")
 
     def test_homepage_version_reads_the_gift_page(self):
