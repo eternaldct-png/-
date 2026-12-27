@@ -1,0 +1,245 @@
+"""
+ギフト → Kメーター計算（/gift-meter）
+
+リスナーがギフトを選ぶと、昇格戦メーター（ライブスコア）が何K増えるかの目安を出すページ。
+計算はすべてブラウザ側で行い、サーバーには何も保存しない。ログイン不要。
+ギフトの一覧・倍率は persona/gift_meter_config.yaml（docs/apps/gift-meter.md）。
+"""
+import json
+from pathlib import Path
+
+import yaml
+from flask import Blueprint
+from markupsafe import escape
+
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "persona" / "gift_meter_config.yaml"
+
+bp = Blueprint("gift_meter", __name__)
+
+
+def load_config():
+    with open(CONFIG_PATH, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+@bp.route("/gift-meter")
+def gift_meter_index():
+    config = load_config()
+    # "<" を置き換えて、YAML 内の文字列で </script> が閉じられないようにする
+    data = json.dumps(config, ensure_ascii=False).replace("<", "\\u003c")
+    html = (
+        PAGE_HTML.replace("__TITLE__", str(escape(config["title"])))
+        .replace("__AS_OF__", str(escape(config["as_of"])))
+        .replace("__SOURCE_URL__", str(escape(config["source_url"])))
+        .replace("__BONUS_MAX__", str(escape(config["bonus_max"])))
+        .replace("__MULTIPLIER__", str(escape(config["coin_multiplier"])))
+        .replace("__CONFIG_JSON__", data)
+    )
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
+PAGE_HTML = r"""<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="カラーシングのギフトを選ぶと、Kメーターが何K増えるかの目安がわかります。">
+<title>__TITLE__ | ETERNALd.c.t</title>
+<style>
+:root { --pink: #e84d92; --pink-dark: #b92f72; --pink-light: #fdf1f7; --ink: #393436; --muted: #70696c; --line: #eadfe5; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body {
+  color: var(--ink); background: #fff; line-height: 1.6; padding-bottom: 190px;
+  font-family: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--pink-dark); outline-offset: 2px; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+header { background: var(--pink-light); padding: 22px 0 18px; }
+.brand { font-size: 12px; font-weight: 900; letter-spacing: .08em; }
+h1 { font-size: 23px; line-height: 1.4; margin: 4px 0; }
+header p { font-size: 14px; color: var(--muted); }
+h2 { font-size: 16px; margin: 22px 0 8px; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.presets button { min-height: 48px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; line-height: 1.3; }
+.presets small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+.presets button[aria-pressed="true"] { background: var(--pink-dark); border-color: var(--pink-dark); color: #fff; }
+.presets button[aria-pressed="true"] small { color: #fff; }
+.field { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
+.field input { width: 96px; text-align: right; }
+input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; background: #fff; font-size: 16px; }
+.hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.search { position: sticky; top: 0; z-index: 2; background: #fff; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.search input { width: 100%; }
+.gifts { list-style: none; }
+.gifts button {
+  width: 100%; min-height: 56px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; text-align: left;
+}
+@media (hover: hover) { .gifts button:hover { background: var(--pink-light); } }
+.gifts button:active { background: var(--pink-light); }
+.gname { font-weight: 700; overflow-wrap: anywhere; }
+.gcoins { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.gk { font-size: 19px; font-weight: 900; color: var(--pink-dark); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.empty { padding: 20px 0; color: var(--muted); font-size: 14px; }
+.other button, .clear { min-height: 44px; padding: 0 16px; border: 1px solid var(--pink-dark); border-radius: 10px; background: #fff; color: var(--pink-dark); font-weight: 700; }
+.other input { width: 120px; }
+.notes { margin: 28px 0; font-size: 13px; color: var(--muted); }
+.notes ul { padding-left: 1.3em; }
+.notes a { color: var(--pink-dark); }
+.tray { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: #fff; border-top: 2px solid var(--pink); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
+.picked { list-style: none; max-height: 30vh; overflow-y: auto; }
+.picked li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; padding: 2px 0; }
+.picked span { overflow-wrap: anywhere; }
+.qty { display: flex; align-items: center; }
+.qty button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 18px; font-weight: 700; }
+.qty b { min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.total { font-size: 30px; line-height: 1.3; font-weight: 900; color: var(--pink-dark); font-variant-numeric: tabular-nums; }
+.formula { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">ETERNALd.c.t</div>
+  <h1>このギフトで、Kメーターは何K増える？</h1>
+  <p>推しボーナスを選んで、ギフトを押すだけ。何個でも足せます。</p>
+</div></header>
+
+<main class="wrap">
+  <h2 id="bonus-h">1. 配信者の推しボーナス</h2>
+  <div class="presets" id="presets" role="group" aria-labelledby="bonus-h"></div>
+  <div class="field"><label for="bonus">正確な%がわかる場合</label><input id="bonus" type="number" inputmode="decimal" min="0" max="__BONUS_MAX__" step="0.1"><span>%</span></div>
+  <p class="hint">称号は配信者のプロフィールに出ます。称号のボタンは、その称号がつく最低の%で計算します。</p>
+
+  <h2>2. ギフトを選ぶ</h2>
+  <div class="search"><input id="q" type="search" placeholder="ギフト名・コイン数で探す" aria-label="ギフト名・コイン数で探す" autocomplete="off"></div>
+  <ul class="gifts" id="gifts"></ul>
+  <p class="empty" id="empty" hidden>見つかりません。下の「一覧にないギフト」にコイン数を入れてください。</p>
+
+  <h2>一覧にないギフト</h2>
+  <form class="field other" id="other"><label for="coins">コイン数</label><input id="coins" type="number" inputmode="numeric" min="1" max="1000000" step="1" required><button>足す</button></form>
+  <p class="hint">6〜15コインの言葉入りギフトなどは、コイン数を入れて計算できます。</p>
+
+  <section class="notes">
+    <h2>この計算について</h2>
+    <ul>
+      <li>コイン数 × __MULTIPLIER__ × 推しボーナス（10%なら1.1倍）で出した目安です。1K＝1,000。</li>
+      <li>ColorSingは正式な計算式を公開していません。コメント・視聴・いいねなどの分は入っていないため、実際の増え方とは差が出ます。</li>
+      <li>コイン数は__AS_OF__時点の通常価格です。割引で送る場合は、実際に使うコイン数を入れてください。</li>
+      <li>ギフトの一覧は<a href="__SOURCE_URL__">カラーシングのギフト一覧</a>をもとにしています。ColorSingの運営会社が作ったページではありません。</li>
+    </ul>
+  </section>
+</main>
+
+<div class="tray"><div class="wrap">
+  <ul class="picked" id="picked"></ul>
+  <div class="sum">
+    <div aria-live="polite"><div class="total" id="total"></div><div class="formula" id="formula"></div></div>
+    <button class="clear" id="clear" hidden>すべて消す</button>
+  </div>
+</div></div>
+
+<script>
+const CONFIG = __CONFIG_JSON__;
+const KEY = 'eternal-gift-meter-bonus';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const num = n => n.toLocaleString('ja-JP');
+let bonus = 0;
+const picked = new Map(); // 名前 → {coins, qty}
+
+// 推しボーナスは0.1%単位なので、整数で計算して小数の誤差を避ける
+const points = coins => coins * CONFIG.coin_multiplier * (1000 + Math.round(bonus * 10)) / 1000;
+function k(coins) {
+  const v = points(coins) / 1000;
+  return v.toLocaleString('ja-JP', { maximumFractionDigits: v < 1 ? 3 : 2 }) + 'K';
+}
+// ひらがな／カタカナ・全角／半角・カンマの違いを無視して探す
+const norm = s => s.normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[\s,]/g, '');
+
+function clampBonus(v) {
+  v = Number(v);
+  return Number.isFinite(v) ? Math.round(Math.min(CONFIG.bonus_max, Math.max(0, v)) * 10) / 10 : 0;
+}
+function setBonus(v, fromInput) {
+  bonus = clampBonus(v);
+  if (!fromInput) $('bonus').value = bonus;
+  try { localStorage.setItem(KEY, bonus); } catch (e) {}
+  render();
+}
+function add(name, coins, n = 1) {
+  const item = picked.get(name) || { coins, qty: 0 };
+  item.qty = Math.min(9999, item.qty + n);
+  if (item.qty > 0) picked.set(name, item); else picked.delete(name);
+  renderTray();
+}
+function renderTray() {
+  const focus = document.activeElement && document.activeElement.dataset.key;
+  $('picked').replaceChildren(...[...picked].map(([name, { coins, qty }]) => {
+    const li = el('li'), q = el('div', 'qty');
+    const btn = (sign, n, label) => {
+      const b = el('button', '', sign);
+      b.dataset.key = name + sign; b.setAttribute('aria-label', name + label); b.onclick = () => add(name, coins, n);
+      return b;
+    };
+    q.append(btn('−', -1, 'を1つ減らす'), el('b', '', qty), btn('＋', 1, 'を1つ増やす'));
+    li.append(el('span', '', name + '　' + k(coins * qty)), q);
+    return li;
+  }));
+  if (focus) { const b = [...$('picked').querySelectorAll('button')].find(b => b.dataset.key === focus); if (b) b.focus(); }
+  const sum = [...picked.values()].reduce((s, i) => s + i.coins * i.qty, 0);
+  $('total').textContent = '+' + k(sum);
+  $('formula').textContent = sum
+    ? `${num(sum)}コイン × ${CONFIG.coin_multiplier} × ${(1 + bonus / 100).toFixed(3).replace(/0$/, '')}`
+    : 'ギフトを押すと、ここに合計が出ます';
+  $('clear').hidden = !sum;
+  document.body.style.paddingBottom = document.querySelector('.tray').offsetHeight + 24 + 'px';
+}
+function render() {
+  document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.p) === bonus));
+  rows.forEach(r => { r.k.textContent = '+' + k(r.coins); });
+  renderTray();
+}
+
+$('presets').append(...CONFIG.bonus_presets.map(p => {
+  const b = el('button', '', p.label);
+  b.dataset.p = p.percent;
+  b.append(el('small', '', p.percent ? p.percent + '%〜' : '0%'));
+  b.onclick = () => setBonus(p.percent);
+  return b;
+}));
+const rows = CONFIG.gifts.map(g => {
+  const li = el('li'), b = el('button'), name = el('span', 'gname', g.name), kEl = el('span', 'gk');
+  name.append(el('span', 'gcoins', num(g.coins) + 'コイン'));
+  b.append(name, kEl);
+  b.onclick = () => add(g.name, g.coins);
+  li.append(b);
+  return { li, k: kEl, coins: g.coins, key: norm(g.name) };
+});
+$('gifts').append(...rows.map(r => r.li));
+$('q').oninput = () => {
+  const q = norm($('q').value);
+  let hit = 0;
+  rows.forEach(r => { const ok = r.key.includes(q) || String(r.coins) === q; r.li.hidden = !ok; hit += ok; });
+  $('empty').hidden = hit > 0;
+};
+$('bonus').oninput = e => setBonus(e.target.value, true);
+$('bonus').onchange = () => { $('bonus').value = bonus; };
+$('other').onsubmit = e => {
+  e.preventDefault();
+  const c = Number($('coins').value);
+  add(num(c) + 'コインのギフト', c);
+  $('coins').value = '';
+};
+$('clear').onclick = () => { picked.clear(); renderTray(); };
+
+let saved = 0;
+try { saved = localStorage.getItem(KEY) || 0; } catch (e) {}
+setBonus(saved);
+</script>
+</body>
+</html>"""

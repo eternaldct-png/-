@@ -5528,6 +5528,14 @@ import video_brief_web
 app.register_blueprint(video_brief_web.bp)
 
 
+# ── /gift-meter（ギフト → Kメーター計算） ──────────────────────
+# 画面と設定の読み込みは src/gift_meter_web.py、ギフト一覧は persona/gift_meter_config.yaml
+
+import gift_meter_web
+
+app.register_blueprint(gift_meter_web.bp)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=False)

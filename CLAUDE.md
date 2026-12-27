@@ -21,6 +21,7 @@ eternaldct-png/- は ETERNAL d.c.t の投稿自動化 & グッズ販売サイト
 | `/stickers` LINEスタンプメーカー | `docs/apps/stickers.md` | 有料の画像生成APIは使わない |
 | `/audition` オーディション応募 | `docs/apps/audition.md` | `render.yaml` に `AUDITION_STATUS` の `value:` を書かない |
 | `/waku` 枠周り記録・歌推しチェック | `docs/apps/waku.md` | 記録はサーバーに保存しない |
+| `/gift-meter` ギフト→Kメーター計算（リスナー向け） | `docs/apps/gift-meter.md` | 公式の計算ではなく目安と書く |
 | `/leads` X営業リスト・DM下書き・自動返信 | `docs/apps/leads.md` | 知らない相手への最初のDMを自動送信しない |
 | `/video-brief` AI動画の制作指示書 | `docs/apps/video-brief.md` | 下書き生成は従量課金 |
 | 面談予約アプリ（`src/booking_app.py`） | `docs/apps/booking.md` | 予約は人ごとに独立・先着順 |

@@ -1,0 +1,174 @@
+# /gift-meter（ギフト→Kメーター計算）の設定。
+# ギフトの追加・コイン数の変更は、このファイルだけ直せばよい（コード変更不要）。
+# 出典: https://eternaldct.net/colorsing/guide/gift.html（ギフト一覧を直したら、ここも同じ内容にする）
+
+title: "ギフト → Kメーター計算"
+as_of: "2026年12月27日"          # 一覧の時点（ページに表示される）
+source_url: "https://eternaldct.net/colorsing/guide/gift.html"
+
+# 計算式: コイン数 × coin_multiplier × (1 + 推しボーナス% ÷ 100)
+coin_multiplier: 3
+bonus_max: 26.9                    # 推しボーナスの上限（%。公式FAQ 2026-12-27 確認）
+
+# 称号から推しボーナスを選ぶボタン（% は称号がつく下限。公式FAQ 2026-12-27 確認）
+bonus_presets:
+  - {label: "なし", percent: 0}
+  - {label: "玄人", percent: 5}
+  - {label: "名人", percent: 10}
+  - {label: "超人", percent: 15}
+  - {label: "魔人", percent: 20}
+  - {label: "魔王", percent: 25}
+
+# name: ギフト名 / coins: コイン数（通常価格）
+gifts:
+  # Lギフト
+  - {name: "願いのミルキーウェイ", coins: 5600}
+  - {name: "黄金のシンフォニー", coins: 4777}
+  - {name: "オーロラステージColorful", coins: 4777}
+  - {name: "オーロラステージYellow", coins: 4700}
+  - {name: "オーロラステージPink", coins: 4700}
+  - {name: "オーロラステージBlue", coins: 4700}
+  - {name: "ゴージャス摩天楼", coins: 4700}
+  - {name: "幻想アクアリウム", coins: 4111}
+  - {name: "ハートスターマイン", coins: 3939}
+  - {name: "モノクロステージ", coins: 3700}
+  - {name: "シャイニングステージYellow", coins: 3500}
+  - {name: "シャイニングステージBlue", coins: 3500}
+  - {name: "シャイニングステージRed", coins: 3500}
+  - {name: "バーニングフェニックス", coins: 3210}
+  - {name: "デラックス花火", coins: 2990}
+  - {name: "花の街のハピネス", coins: 2800}
+  - {name: "旋律の銀河鉄道", coins: 2777}
+  - {name: "黄昏の海岸線", coins: 2666}
+  - {name: "聖夜のスノードリーム", coins: 2425}
+  - {name: "氷雪花火", coins: 2222}
+  - {name: "プリズム・ノヴァブレイク", coins: 2222}
+  - {name: "シューティングスターネオ 青", coins: 2200}
+  - {name: "シューティングスターネオ 金", coins: 2200}
+  - {name: "百花繚乱咲き乱れ", coins: 2121}
+  - {name: "みやびな宴", coins: 2026}
+  - {name: "シンフォニー・オブ・ルミナリア", coins: 2000}
+  - {name: "絢爛なるブーケ", coins: 1890}
+  - {name: "シューティングスター", coins: 1888}
+  - {name: "スーパーノヴァ", coins: 1666}
+  - {name: "瑠璃色の桃源郷", coins: 1600}
+  - {name: "ミラボ★ナイトフィーバー", coins: 1555}
+  - {name: "水流湖面", coins: 1488}
+  - {name: "カウントダウン花火", coins: 1234}
+  - {name: "水鏡に蛍", coins: 1234}
+  - {name: "宵街イルミネーション", coins: 1225}
+  - {name: "エレガントフラワーシャワー", coins: 1222}
+  - {name: "煌めきバタフライ", coins: 1222}
+  - {name: "シャイニーハートボム", coins: 1222}
+  - {name: "ハーモニックレインボー", coins: 1222}
+  - {name: "ショコラ・フォンテーヌ", coins: 1214}
+  - {name: "しろふわバルーン", coins: 1200}
+  - {name: "ハニーポップス", coins: 1111}
+  - {name: "スターライト・ミラジュリア", coins: 1077}
+  - {name: "輝石スパークル", coins: 1024}
+  - {name: "純白の羽ばたき", coins: 1001}
+  - {name: "幾千のペンライト 橙", coins: 1000}
+  - {name: "幾千のペンライト 翠", coins: 1000}
+  - {name: "幾千のペンライト 紫", coins: 1000}
+  - {name: "幾千のペンライト 桃", coins: 1000}
+  - {name: "花火", coins: 990}
+  # Mギフト
+  - {name: "ハロウィンの夜会", coins: 861}
+  - {name: "キャンドルナイト", coins: 789}
+  - {name: "ゴールデンフェザー", coins: 777}
+  - {name: "HAPPY BIRTHDAY", coins: 777}
+  - {name: "桜並木に囲われて", coins: 700}
+  - {name: "夜霧のナイトフォール", coins: 680}
+  - {name: "常夏バカンス", coins: 678}
+  - {name: "スノークリスタル", coins: 600}
+  - {name: "ルミナス・スピンブレイク", coins: 555}
+  - {name: "光のピアノロール", coins: 550}
+  - {name: "ライトアップランタン", coins: 550}
+  - {name: "NEON TUNE", coins: 543}
+  - {name: "三日月と星", coins: 530}
+  - {name: "シンセウェーブ", coins: 512}
+  - {name: "ひだまりこがね道", coins: 500}
+  - {name: "ひまわりの祝祭", coins: 500}
+  - {name: "花束を君に", coins: 499}
+  - {name: "金色ハーモニー", coins: 490}
+  - {name: "月明かり", coins: 485}
+  - {name: "追憶のチルシアター", coins: 456}
+  - {name: "雨に紫陽花", coins: 444}
+  - {name: "夕焼け茜", coins: 400}
+  - {name: "カワイイCUTE！", coins: 399}
+  - {name: "紅の散華", coins: 380}
+  - {name: "360°ペンライト ブルー", coins: 360}
+  - {name: "360°ペンライト レインボー", coins: 360}
+  - {name: "橙と薄紅の調和", coins: 356}
+  - {name: "フォーリングリーフ", coins: 350}
+  - {name: "ピンクダイヤモンド", coins: 345}
+  - {name: "桜ゆらゆら", coins: 334}
+  - {name: "雨上がりの光", coins: 333}
+  - {name: "ダンスビート", coins: 333}
+  - {name: "プリズムシャボン", coins: 333}
+  - {name: "夕暮れ渚の水平線", coins: 330}
+  - {name: "ポップンスパーク", coins: 321}
+  - {name: "ギラギラ", coins: 300}
+  - {name: "サンダーボルト", coins: 300}
+  - {name: "星空の森", coins: 290}
+  - {name: "フルーツパーティ", coins: 289}
+  - {name: "ハートひらひら", coins: 288}
+  - {name: "パステルクルーズ", coins: 288}
+  - {name: "ヒカリの雨", coins: 288}
+  - {name: "ブレードウィンド", coins: 288}
+  - {name: "空に快晴", coins: 280}
+  - {name: "ゴールデンバルーン", coins: 270}
+  - {name: "360°ペンライト ホワイト", coins: 260}
+  - {name: "ゴールドハートレイン", coins: 255}
+  - {name: "漆黒と真紅の調べ", coins: 244}
+  - {name: "ジュエリーシャワー", coins: 234}
+  - {name: "穏やかハナミズキ", coins: 222}
+  - {name: "きんきら紙吹雪", coins: 222}
+  - {name: "閃光フラッシュ", coins: 222}
+  - {name: "フラワーシャワー", coins: 222}
+  - {name: "ふわふわネオン", coins: 222}
+  - {name: "蒼花ふわり", coins: 210}
+  - {name: "粉雪", coins: 210}
+  - {name: "サイバーエクリプス", coins: 202}
+  - {name: "音符のダンス", coins: 200}
+  - {name: "バーン", coins: 200}
+  - {name: "秋色もみじ", coins: 188}
+  - {name: "シュガーエナジー", coins: 180}
+  - {name: "蒼のスポットライト", coins: 177}
+  - {name: "羽根", coins: 166}
+  - {name: "木の葉の涙", coins: 160}
+  - {name: "星キラキラ", coins: 150}
+  - {name: "炎", coins: 150}
+  - {name: "ブラックウイング", coins: 144}
+  - {name: "カラフルミュージック", coins: 130}
+  - {name: "デジタルスクエア", coins: 123}
+  - {name: "トゥインクルドロップ", coins: 120}
+  - {name: "ポッピングポップス", coins: 120}
+  - {name: "メロディレイン", coins: 120}
+  - {name: "おんぷのシャワー", coins: 111}
+  - {name: "キラキラスター", coins: 111}
+  - {name: "シュワシュワハート", coins: 111}
+  - {name: "ハピバ風船", coins: 100}
+  - {name: "ハンカチどうぞ", coins: 100}
+  - {name: "ハートマジック", coins: 100}
+  - {name: "1曲お願いします", coins: 99}
+  - {name: "かんぱーい！", coins: 90}
+  - {name: "シャボン", coins: 88}
+  - {name: "拍手喝采", coins: 88}
+  - {name: "クラッカー", coins: 70}
+  # Sギフト
+  - {name: "ガンガン回せ！", coins: 5}
+  - {name: "ペンライト 青", coins: 5}
+  - {name: "ペンライト 黄色", coins: 5}
+  - {name: "ペンライト ピンク", coins: 5}
+  - {name: "ペンライト 緑", coins: 5}
+  - {name: "傘くん", coins: 4}
+  - {name: "クラッカーミニ", coins: 4}
+  - {name: "たいよう", coins: 4}
+  - {name: "虹くん", coins: 4}
+  - {name: "はなはな", coins: 4}
+  - {name: "ほしくる", coins: 4}
+  - {name: "アゲアゲ", coins: 3}
+  - {name: "キラキラ", coins: 3}
+  - {name: "おんぷ", coins: 2}
+  - {name: "ハート", coins: 1}
