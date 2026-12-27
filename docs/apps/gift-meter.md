@@ -16,3 +16,8 @@
 ### ギフトを追加・変更するとき
 - ホームページのギフト一覧（https://eternaldct.net/colorsing/guide/gift.html ）を直したら、`gifts` と `as_of` も同じ内容にする（自動では連動しない）。
 - 6〜15コインのSギフトは一覧に載せていない。利用者がコイン数を直接入れて計算する。
+
+### ホームページ版（eternaldct.net/colorsing/guide/gift-meter.html）
+- `python3 tools/gift_meter/export_homepage.py <colorsing/guide のパス>` で `gift-meter.html` を書き出し、Mac の管理ツールからサーバーに反映する。
+- 同じフォルダの `gift.html` の表（`.gift-group`）を開くたびに読むので、ギフト一覧を直せば自動で反映される。表の作りを変えるときは注意する。
+- ギフト一覧の正本は `ETERNAL-` の `colorsing-gift/`（2026-12-27 時点では `main` ではなく作業ブランチにある）。入口ボタンは `template.html` に入れてある。

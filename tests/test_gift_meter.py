@@ -29,6 +29,12 @@ class GiftMeterTest(unittest.TestCase):
         self.assertIn("願いのミルキーウェイ", html)
         self.assertNotRegex(html, r"__[A-Z_]+__")
 
+    def test_homepage_version_reads_the_gift_page(self):
+        html = gift_meter_web.render_page(homepage=True)
+        self.assertIn('"gift_page": "gift.html"', html)
+        self.assertNotIn("noindex", html)
+        self.assertNotIn('"gift_page"', gift_meter_web.render_page())
+
 
 if __name__ == "__main__":
     unittest.main()

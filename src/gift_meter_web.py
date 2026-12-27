@@ -14,6 +14,8 @@ from markupsafe import escape
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "persona" / "gift_meter_config.yaml"
 
+HOMEPAGE_URL = "https://eternaldct.net/colorsing/guide/gift-meter.html"
+
 bp = Blueprint("gift_meter", __name__)
 
 
@@ -22,9 +24,11 @@ def load_config():
         return yaml.safe_load(f)
 
 
-@bp.route("/gift-meter")
-def gift_meter_index():
+def render_page(homepage=False):
+    """homepage=True はホームページに置く用（同じフォルダの gift.html から最新のギフトを読む）"""
     config = load_config()
+    if homepage:
+        config["gift_page"] = "gift.html"
     # "<" を置き換えて、YAML 内の文字列で </script> が閉じられないようにする
     data = json.dumps(config, ensure_ascii=False).replace("<", "\\u003c")
     html = (
@@ -35,7 +39,20 @@ def gift_meter_index():
         .replace("__MULTIPLIER__", str(escape(config["coin_multiplier"])))
         .replace("__CONFIG_JSON__", data)
     )
-    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+    if homepage:
+        html = html.replace(
+            '<meta name="robots" content="noindex">',
+            f'<link rel="canonical" href="{HOMEPAGE_URL}">',
+        ).replace(
+            '<div class="brand">ETERNALd.c.t</div>',
+            '<a class="brand" href="/">ETERNALd.c.t</a>',
+        )
+    return html
+
+
+@bp.route("/gift-meter")
+def gift_meter_index():
+    return render_page(), 200, {"Content-Type": "text/html; charset=utf-8"}
 
 
 PAGE_HTML = r"""<!DOCTYPE html>
@@ -59,7 +76,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--pink-dark); outline-offset: 2px; }
 .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
 header { background: var(--pink-light); padding: 22px 0 18px; }
-.brand { font-size: 12px; font-weight: 900; letter-spacing: .08em; }
+.brand { color: inherit; text-decoration: none; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
 h1 { font-size: 23px; line-height: 1.4; margin: 4px 0; }
 header p { font-size: 14px; color: var(--muted); }
 h2 { font-size: 16px; margin: 22px 0 8px; }
@@ -129,7 +146,7 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
     <ul>
       <li>コイン数 × __MULTIPLIER__ × 推しボーナス（10%なら1.1倍）で出した目安です。1K＝1,000。</li>
       <li>ColorSingは正式な計算式を公開していません。コメント・視聴・いいねなどの分は入っていないため、実際の増え方とは差が出ます。</li>
-      <li>コイン数は__AS_OF__時点の通常価格です。割引で送る場合は、実際に使うコイン数を入れてください。</li>
+      <li>コイン数は<span id="as-of">__AS_OF__</span>時点の通常価格です。割引で送る場合は、実際に使うコイン数を入れてください。</li>
       <li>ギフトの一覧は<a href="__SOURCE_URL__">カラーシングのギフト一覧</a>をもとにしています。ColorSingの運営会社が作ったページではありません。</li>
     </ul>
   </section>
@@ -212,7 +229,9 @@ $('presets').append(...CONFIG.bonus_presets.map(p => {
   b.onclick = () => setBonus(p.percent);
   return b;
 }));
-const rows = CONFIG.gifts.map(g => {
+let rows = [];
+function buildRows(gifts) {
+  rows = gifts.map(g => {
   const li = el('li'), b = el('button'), name = el('span', 'gname', g.name), kEl = el('span', 'gk');
   name.append(el('span', 'gcoins', num(g.coins) + 'コイン'));
   b.append(name, kEl);
@@ -220,13 +239,16 @@ const rows = CONFIG.gifts.map(g => {
   li.append(b);
   return { li, k: kEl, coins: g.coins, key: norm(g.name) };
 });
-$('gifts').append(...rows.map(r => r.li));
-$('q').oninput = () => {
+  $('gifts').replaceChildren(...rows.map(r => r.li));
+}
+buildRows(CONFIG.gifts);
+function filter() {
   const q = norm($('q').value);
   let hit = 0;
   rows.forEach(r => { const ok = r.key.includes(q) || String(r.coins) === q; r.li.hidden = !ok; hit += ok; });
   $('empty').hidden = hit > 0;
-};
+}
+$('q').oninput = filter;
 $('bonus').oninput = e => setBonus(e.target.value, true);
 $('bonus').onchange = () => { $('bonus').value = bonus; };
 $('other').onsubmit = e => {
@@ -240,6 +262,18 @@ $('clear').onclick = () => { picked.clear(); renderTray(); };
 let saved = 0;
 try { saved = localStorage.getItem(KEY) || 0; } catch (e) {}
 setBonus(saved);
+
+// ホームページ版: ギフト一覧ページの表を読み、追加・値段の変更を自動で反映する（失敗したら埋め込みの一覧のまま）
+if (CONFIG.gift_page) fetch(CONFIG.gift_page).then(r => r.ok ? r.text() : Promise.reject()).then(text => {
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  const gifts = [...doc.querySelectorAll('.gift-group tbody tr')].map(tr => ({
+    name: tr.cells[0].textContent.trim(), coins: Number(tr.cells[1].textContent.replace(/[^0-9]/g, '')),
+  })).filter(g => g.name && g.coins > 0);
+  if (!gifts.length) return;
+  buildRows(gifts); filter(); render();
+  const date = doc.body.textContent.match(/(\d{4}年\d{1,2}月\d{1,2}日)時点の一覧/);
+  if (date) $('as-of').textContent = date[1];
+}).catch(() => {});
 </script>
 </body>
 </html>"""
