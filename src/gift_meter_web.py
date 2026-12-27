@@ -61,7 +61,7 @@ PAGE_HTML = r"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="カラーシングのギフトを選ぶと、Kメーターが何K増えるかの目安がわかります。">
+<meta name="description" content="カラーシングのギフトを選ぶと、ライブスコアが何K増えるかの目安がわかります。">
 <title>__TITLE__ | ETERNALd.c.t</title>
 <style>
 :root { --pink: #e84d92; --pink-dark: #b92f72; --pink-light: #fdf1f7; --ink: #393436; --muted: #70696c; --line: #eadfe5; }

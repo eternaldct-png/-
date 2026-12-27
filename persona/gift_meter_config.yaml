@@ -2,7 +2,7 @@
 # ギフトの追加・コイン数の変更は、このファイルだけ直せばよい（コード変更不要）。
 # 出典: https://eternaldct.net/colorsing/guide/gift.html（ギフト一覧を直したら、ここも同じ内容にする）
 
-title: "ギフト → Kメーター計算"
+title: "ギフト → ライブスコア計算"
 as_of: "2026年12月27日"          # 一覧の時点（ページに表示される）
 source_url: "https://eternaldct.net/colorsing/guide/gift.html"
 
