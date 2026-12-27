@@ -21,3 +21,9 @@
 - `python3 tools/gift_meter/export_homepage.py <colorsing/guide のパス>` で `gift-meter.html` を書き出し、Mac の管理ツールからサーバーに反映する。
 - 同じフォルダの `gift.html` の表（`.gift-group`）を開くたびに読むので、ギフト一覧を直せば自動で反映される。表の作りを変えるときは注意する。
 - ギフト一覧の正本は `ETERNAL-` の `colorsing-gift/`（2026-12-27 時点では `main` ではなく作業ブランチにある）。入口ボタンは `template.html` に入れてある。
+
+### 計測（GA4 `G-4SPWG3XRX4`。ホームページ版だけ）
+- `gift_meter_start`（1回の表示で最初にギフトを押した時）/ `gift_meter_add`（ギフトを押すたび。＋ボタンは数えない）/ `gift_meter_to_site`（計算ページからHP内の別ページへ移った時）。
+- 付く情報: `gift_name`・`gift_coins`・`bonus_percent` / `link_url`・`link_text`。GA4の画面で見るには「カスタムディメンション」の登録が必要。
+- 単独ツール（Render）にはGA4を入れない。HPへのリンクに `utm_source=gift_meter_tool` を付けて見分ける。
+- 告知のリンクには `?utm_source=line&utm_medium=social&utm_campaign=gift_meter` の形で目印を付ける（HP内のリンクには付けない）。

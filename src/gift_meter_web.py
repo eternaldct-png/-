@@ -16,6 +16,21 @@ CONFIG_PATH = Path(__file__).resolve().parent.parent / "persona" / "gift_meter_c
 
 HOMEPAGE_URL = "https://eternaldct.net/colorsing/guide/gift-meter.html"
 
+# Renderの単独ツールからホームページへ移った人を、GA4で見分けるための目印
+TOOL_UTM = "?utm_source=gift_meter_tool&utm_medium=referral&utm_campaign=gift_meter"
+
+# ホームページの他のページと同じGA4タグ（ETERNAL- の colorsing-gift/template.html と同じ内容）
+HOMEPAGE_ANALYTICS = """<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4SPWG3XRX4"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag("js", new Date());
+if(["localhost","127.0.0.1","[::1]",""].indexOf(location.hostname)>-1)window["ga-disable-G-4SPWG3XRX4"]=true;
+gtag("config", "G-4SPWG3XRX4");
+</script>
+<script defer src="/js/analytics.js?v=91b70b15"></script>"""
+
 bp = Blueprint("gift_meter", __name__)
 
 
@@ -29,12 +44,13 @@ def render_page(homepage=False):
     config = load_config()
     if homepage:
         config["gift_page"] = "gift.html"
+    source_url = "gift.html" if homepage else config["source_url"] + TOOL_UTM
     # "<" を置き換えて、YAML 内の文字列で </script> が閉じられないようにする
     data = json.dumps(config, ensure_ascii=False).replace("<", "\\u003c")
     html = (
         PAGE_HTML.replace("__TITLE__", str(escape(config["title"])))
         .replace("__AS_OF__", str(escape(config["as_of"])))
-        .replace("__SOURCE_URL__", str(escape(config["source_url"])))
+        .replace("__SOURCE_URL__", str(escape(source_url)))
         .replace("__BONUS_MAX__", str(escape(config["bonus_max"])))
         .replace("__MULTIPLIER__", str(escape(config["coin_multiplier"])))
         .replace("__CONFIG_JSON__", data)
@@ -42,7 +58,7 @@ def render_page(homepage=False):
     if homepage:
         html = html.replace(
             '<meta name="robots" content="noindex">',
-            f'<link rel="canonical" href="{HOMEPAGE_URL}">',
+            f'<link rel="canonical" href="{HOMEPAGE_URL}">\n{HOMEPAGE_ANALYTICS}',
         ).replace(
             '<div class="brand">ETERNALd.c.t</div>',
             '<a class="brand" href="/">ETERNALd.c.t</a>',
@@ -167,6 +183,19 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const num = n => n.toLocaleString('ja-JP');
 let bonus = 0;
+
+// 計測（GA4）。タグが入っているホームページ版だけで動く
+const track = (name, params) => { if (typeof gtag === 'function') gtag('event', name, params); };
+let started = false;
+function trackGift(name, coins) {
+  const params = { gift_name: name, gift_coins: coins, bonus_percent: bonus };
+  if (!started) { started = true; track('gift_meter_start', params); }
+  track('gift_meter_add', params);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href]');
+  if (a && a.hostname === location.hostname) track('gift_meter_to_site', { link_url: a.href, link_text: a.textContent.trim() });
+});
 const picked = new Map(); // 名前 → {coins, qty}
 
 // 推しボーナスは0.1%単位なので、整数で計算して小数の誤差を避ける
@@ -235,7 +264,7 @@ function buildRows(gifts) {
   const li = el('li'), b = el('button'), name = el('span', 'gname', g.name), kEl = el('span', 'gk');
   name.append(el('span', 'gcoins', num(g.coins) + 'コイン'));
   b.append(name, kEl);
-  b.onclick = () => add(g.name, g.coins);
+  b.onclick = () => { add(g.name, g.coins); trackGift(g.name, g.coins); };
   li.append(b);
   return { li, k: kEl, coins: g.coins, key: norm(g.name) };
 });
@@ -255,6 +284,7 @@ $('other').onsubmit = e => {
   e.preventDefault();
   const c = Number($('coins').value);
   add(num(c) + 'コインのギフト', c);
+  trackGift('直接入力', c);
   $('coins').value = '';
 };
 $('clear').onclick = () => { picked.clear(); renderTray(); };

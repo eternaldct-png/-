@@ -35,6 +35,13 @@ class GiftMeterTest(unittest.TestCase):
         self.assertNotIn("noindex", html)
         self.assertNotIn('"gift_page"', gift_meter_web.render_page())
 
+    def test_analytics_only_on_homepage(self):
+        home, tool = gift_meter_web.render_page(homepage=True), gift_meter_web.render_page()
+        self.assertIn("G-4SPWG3XRX4", home)
+        self.assertNotIn("utm_source", home)
+        self.assertNotIn("googletagmanager", tool)
+        self.assertIn("gift.html?utm_source=gift_meter_tool&amp;", tool)
+
 
 if __name__ == "__main__":
     unittest.main()
