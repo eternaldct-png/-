@@ -122,7 +122,7 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
 <body>
 <header><div class="wrap">
   <div class="brand">ETERNALd.c.t</div>
-  <h1>このギフトで、Kメーターは何K増える？</h1>
+  <h1>このギフトでライブスコアは何K増える？</h1>
   <p>推しボーナスを選んで、ギフトを押すだけ。何個でも足せます。</p>
 </div></header>
 
