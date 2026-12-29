@@ -1,0 +1,30 @@
+name: Koeuchi Build
+
+# Mac 用の音声入力アプリ（tools/koeuchi）を本物の macOS 26 で作り、日本語の音声が文字になるか確かめる。
+on:
+  push:
+    paths: ["tools/koeuchi/**", ".github/workflows/koeuchi_build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple シリコンは空きが無く取り消されることがあるので、Intel でも同じテストをする
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: ビルド・起動・文字起こし
+        run: bash tools/koeuchi/test.sh
+      - name: インストール手順
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/tools/koeuchi/get.sh" | KOEUCHI_REF="$GITHUB_SHA" bash
+          sleep 3
+          pgrep -x Koeuchi
+          codesign --verify "$HOME/Applications/コエウチ.app"

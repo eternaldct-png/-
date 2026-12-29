@@ -28,6 +28,7 @@ eternaldct-png/- は ETERNAL d.c.t の投稿自動化 & グッズ販売サイト
 | AI社員ボード（社員の一覧・指示・確認の画面。`tools/staff_board`） | `docs/apps/staff-board.md` | 社員を変えたら作り直して公開する |
 | リールのひな形（`tools/reel_maker`。台本と録音から動画を作る） | `docs/apps/reel-maker.md` | 録音・完成動画をリポジトリに入れない |
 | キキトメ 会議ノート（`tools/meeting_notes`） | `docs/apps/kikitome.md` | Renderにデプロイしない・元サービス名を出さない |
+| コエウチ 音声入力（`tools/koeuchi`） | `docs/apps/koeuchi.md` | Mac標準の音声認識だけを使う・音声を外に送らない |
 
 ---
 
