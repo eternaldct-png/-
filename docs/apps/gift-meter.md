@@ -28,3 +28,4 @@
 - 単独ツール（Render）にはGA4を入れない。HPへのリンクに `utm_source=gift_meter_tool` を付けて見分ける。
 - 告知のリンクには `?utm_source=line&utm_medium=social&utm_campaign=gift_meter` の形で目印を付ける（HP内のリンクには付けない）。
 - 案内枠（ライバー募集・LINE相談）はホームページ版だけ（`HOMEPAGE_CTA`）。募集条件を変えたら `gift.html` の案内と両方直す。LINE相談のクリックはHP共通の `line_consult_start`（`placement` = `gift-meter-line`）と `gift_meter_to_site` で数える。
+- ギフトを選ぶと合計の下に「歌う側に興味がある方へ →」（`HOMEPAGE_TRAY_LINK`。ホームページ版だけ）が出る。クリックは `gift_meter_to_site` の `link_id` = `gift-meter-tray` で案内枠と分けて数える（2026-12-29 追加）。

@@ -40,6 +40,9 @@ HOMEPAGE_CTA = """<aside class="cta" id="liver-cta">
     <a class="cta-link" id="gift-meter-recruit" href="/colorsing/">ライバー募集の内容を見る →</a>
   </aside>"""
 
+# ギフトを選んだあと、画面下の合計のそばに出す小さなリンク（ホームページ版だけ）
+HOMEPAGE_TRAY_LINK = '<a class="tray-link" id="gift-meter-tray" href="/colorsing/" hidden>歌う側に興味がある方へ →</a>'
+
 bp = Blueprint("gift_meter", __name__)
 
 
@@ -63,6 +66,7 @@ def render_page(homepage=False):
         .replace("__BONUS_MAX__", str(escape(config["bonus_max"])))
         .replace("__MULTIPLIER__", str(escape(config["coin_multiplier"])))
         .replace("__CTA__", HOMEPAGE_CTA if homepage else "")
+        .replace("__TRAY_LINK__", HOMEPAGE_TRAY_LINK if homepage else "")
         .replace("__CONFIG_JSON__", data)
     )
     if homepage:
@@ -152,6 +156,7 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
 .total { font-size: 30px; line-height: 1.3; font-weight: 900; color: var(--pink-dark); font-variant-numeric: tabular-nums; }
 .clear { flex: none; white-space: nowrap; }
 .total small { margin-left: 8px; padding: 2px 8px; border: 1px solid var(--pink-dark); border-radius: 6px; font-size: 13px; font-weight: 700; vertical-align: 5px; white-space: nowrap; }
+.tray-link { display: inline-block; padding: 8px 0 4px; font-size: 13px; color: var(--pink-dark); }
 .formula { font-size: 13px; color: var(--muted); }
 </style>
 </head>
@@ -196,6 +201,7 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
     <div aria-live="polite"><div class="total"><span id="total"></span><small>目安</small></div><div class="formula" id="formula"></div></div>
     <button class="clear" id="clear" hidden>すべて消す</button>
   </div>
+  __TRAY_LINK__
 </div></div>
 
 <script>
@@ -216,7 +222,7 @@ function trackGift(name, coins) {
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]');
-  if (a && a.hostname === location.hostname) track('gift_meter_to_site', { link_url: a.href, link_text: a.textContent.trim() });
+  if (a && a.hostname === location.hostname) track('gift_meter_to_site', { link_url: a.href, link_text: a.textContent.trim(), link_id: a.id });
 });
 const picked = new Map(); // 名前 → {coins, qty}
 
@@ -265,6 +271,7 @@ function renderTray() {
     ? `${num(sum)}コイン × ${CONFIG.coin_multiplier} × ${(1 + bonus / 100).toFixed(3).replace(/0$/, '')}`
     : 'ギフトを押すと、ここに合計が出ます';
   $('clear').hidden = !sum;
+  if ($('gift-meter-tray')) $('gift-meter-tray').hidden = !sum;
   document.body.style.paddingBottom = document.querySelector('.tray').offsetHeight + 24 + 'px';
 }
 function render() {

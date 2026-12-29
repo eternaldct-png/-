@@ -43,6 +43,8 @@ class GiftMeterTest(unittest.TestCase):
         self.assertIn('href="/line-consult.html"', home)
         self.assertIn('href="/colorsing/"', home)
         self.assertNotIn("line-consult", tool)
+        self.assertIn('id="gift-meter-tray"', home)
+        self.assertNotIn('id="gift-meter-tray"', tool)
         self.assertNotIn("googletagmanager", tool)
         self.assertIn("gift.html?utm_source=gift_meter_tool&amp;", tool)
 
