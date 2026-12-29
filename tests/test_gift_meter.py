@@ -1,3 +1,4 @@
+import re
 import unittest
 
 from src import web_app
@@ -35,6 +36,14 @@ class GiftMeterTest(unittest.TestCase):
         self.assertIn('"gift_page": "gift.html"', html)
         self.assertNotIn("noindex", html)
         self.assertNotIn('"gift_page"', gift_meter_web.render_page())
+
+    def test_every_gift_is_in_one_coin_group(self):
+        # 画面の「コイン数から選ぶ」の範囲（GROUPS）から漏れるギフトがないこと
+        ranges = [(n, n) for n in range(1, 16)] + [
+            (int(a), int(b)) for a, b in re.findall(r"\[(\d+), (\d+)\]", gift_meter_web.PAGE_HTML)]
+        ranges.append((4000, 10 ** 9))
+        for g in self.config["gifts"]:
+            self.assertEqual(sum(lo <= g["coins"] <= hi for lo, hi in ranges), 1, g)
 
     def test_analytics_only_on_homepage(self):
         home, tool = gift_meter_web.render_page(homepage=True), gift_meter_web.render_page()

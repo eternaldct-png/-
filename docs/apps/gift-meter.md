@@ -17,7 +17,8 @@
 
 ### ギフトを追加・変更するとき
 - ホームページのギフト一覧（https://eternaldct.net/colorsing/guide/gift.html ）を直したら、`gifts` と `as_of` も同じ内容にする（自動では連動しない）。
-- 6〜15コインのSギフトは一覧に載せていない。利用者がコイン数を直接入れて計算する。
+- 小さいギフト（6〜15コイン）も全部載せている（2026-12-29〜）。一覧に無いギフトは、利用者がコイン数を直接入れて計算する。
+- 「コイン数から選ぶ」ボタンの分け方は `GROUPS`（`src/gift_meter_web.py`）。`ETERNAL-` の `colorsing-gift/build.py` の `GROUPS` と同じにする。
 
 ### ホームページ版（eternaldct.net/colorsing/guide/gift-meter.html）
 - `python3 tools/gift_meter/export_homepage.py <colorsing/guide のパス>` で `gift-meter.html` を書き出し、Mac の管理ツールからサーバーに反映する。
