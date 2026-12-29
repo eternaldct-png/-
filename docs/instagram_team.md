@@ -32,6 +32,10 @@ Instagram だけでなく、TikTok・YouTubeショート・X も担当する。�
 
 リール1本を作るときの受け渡し（担当の順番・ファイル名・差し戻し）は `.claude/skills/ig-reel-pipeline/SKILL.md`。
 
+YouTube だけで使う調べもの（スキル）:
+- `yt-ideas`: チャンネルの普段より伸びた動画からネタを探す → `instagram/research/` に置き、企画部が読む
+- `yt-retention`: 自社動画で視聴者が離れた秒を調べる → `instagram/research/retention_notes.md` に残し、台本担当が読む
+
 ## 守ること
 - `CLAUDE.md` の「🔒 インスタAI社員の絶対ルール」を必ず守る（絶対NG企画・毎回チェックする数字：保存数・シェア数・フォロー数）。
 - **投稿・コメント返信・DM送信はすべて人が行う。** AI社員は下書きまで（自動送信はインスタの規約違反・凍結のリスク）。
