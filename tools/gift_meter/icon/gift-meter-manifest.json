@@ -1,0 +1,16 @@
+{
+  "id": "/colorsing/guide/gift-meter.html",
+  "name": "ギフスコ見える君",
+  "short_name": "ギフスコ",
+  "lang": "ja",
+  "start_url": "/colorsing/guide/gift-meter.html?utm_source=homescreen&utm_medium=shortcut&utm_campaign=gift_meter",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#fdf1f7",
+  "icons": [
+    { "src": "gift-meter-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "gift-meter-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "gift-meter-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

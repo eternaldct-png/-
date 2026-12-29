@@ -40,6 +40,12 @@ HOMEPAGE_CTA = """<aside class="cta" id="liver-cta">
     <a class="cta-link" id="gift-meter-recruit" href="/colorsing/">ライバー募集の内容を見る →</a>
   </aside>"""
 
+# ホーム画面に追加した時のアイコンと名前（ホームページ版だけ。画像は tools/gift_meter/icon/）
+HOMEPAGE_ICONS = """<link rel="icon" type="image/png" sizes="32x32" href="gift-meter-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="gift-meter-icon-180.png">
+<link rel="manifest" href="gift-meter-manifest.json">
+<meta name="apple-mobile-web-app-title" content="ギフスコ">"""
+
 # ギフトを選んだあと、画面下の合計のそばに出す小さなリンク（ホームページ版だけ）
 HOMEPAGE_TRAY_LINK = '<a class="tray-link" id="gift-meter-tray" href="/colorsing/" hidden>歌う側に興味がある方へ →</a>'
 
@@ -72,7 +78,7 @@ def render_page(homepage=False):
     if homepage:
         html = html.replace(
             '<meta name="robots" content="noindex">',
-            f'<link rel="canonical" href="{HOMEPAGE_URL}">\n{HOMEPAGE_ANALYTICS}',
+            f'<link rel="canonical" href="{HOMEPAGE_URL}">\n{HOMEPAGE_ICONS}\n{HOMEPAGE_ANALYTICS}',
         ).replace(
             '<div class="brand">ETERNALd.c.t</div>',
             '<a class="brand" href="/">ETERNALd.c.t</a>',

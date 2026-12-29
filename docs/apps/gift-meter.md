@@ -31,3 +31,7 @@
 - 告知のリンクには `?utm_source=line&utm_medium=social&utm_campaign=gift_meter` の形で目印を付ける（HP内のリンクには付けない）。
 - 案内枠（ライバー募集・LINE相談）はホームページ版だけ（`HOMEPAGE_CTA`）。募集条件を変えたら `gift.html` の案内と両方直す。LINE相談のクリックはHP共通の `line_consult_start`（`placement` = `gift-meter-line`）と `gift_meter_to_site` で数える。
 - ギフトを選ぶと合計の下に「歌う側に興味がある方へ →」（`HOMEPAGE_TRAY_LINK`。ホームページ版だけ）が出る。クリックは `gift_meter_to_site` の `link_id` = `gift-meter-tray` で案内枠と分けて数える（2026-12-29 追加）。
+
+### ホーム画面のアイコン（ホームページ版だけ）
+- 元の絵は `tools/gift_meter/icon/icon.svg`（顔つきギフト「見える君」。2026-12-29 代表がA案に決定）。PNG 5枚と `gift-meter-manifest.json` は `gift-meter.html` と同じフォルダに置く（書き出しのスクリプトが一緒にコピーする）。
+- ホーム画面での名前は長いと切れるので「ギフスコ」。Android でホーム画面から開いた人は `utm_source=homescreen` で数える。

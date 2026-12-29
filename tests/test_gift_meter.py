@@ -1,4 +1,7 @@
+import json
+import re
 import unittest
+from pathlib import Path
 
 from src import web_app
 import gift_meter_web
@@ -47,6 +50,15 @@ class GiftMeterTest(unittest.TestCase):
         self.assertNotIn('id="gift-meter-tray"', tool)
         self.assertNotIn("googletagmanager", tool)
         self.assertIn("gift.html?utm_source=gift_meter_tool&amp;", tool)
+
+    def test_homepage_icons_exist(self):
+        folder = Path("tools/gift_meter/icon")
+        manifest = json.loads((folder / "gift-meter-manifest.json").read_text(encoding="utf-8"))
+        used = {i["src"] for i in manifest["icons"]}
+        used |= set(re.findall(r'href="(gift-meter-(?:icon|manifest)[^"]+)"', gift_meter_web.HOMEPAGE_ICONS))
+        self.assertEqual(len(used), 6)
+        for name in used:
+            self.assertTrue((folder / name).exists(), name)
 
 
 if __name__ == "__main__":
