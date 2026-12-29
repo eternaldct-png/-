@@ -128,6 +128,15 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
 .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .search { position: sticky; top: 0; z-index: 2; background: #fff; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .search input { width: 100%; }
+.pick p { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.pick div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.pick .wide { grid-template-columns: repeat(3, 1fr); }
+.pick button { min-height: 52px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.pick button:active { background: var(--pink-light); }
+.pick small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+.pick-all { margin-top: 20px; font-size: 14px; font-weight: 700; }
+.picked-group { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-weight: 700; }
+.picked-group button { min-height: 44px; padding: 0 14px; border: 1px solid var(--pink-dark); border-radius: 10px; background: #fff; color: var(--pink-dark); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .gifts { list-style: none; }
 .gifts button {
   width: 100%; min-height: 56px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: none;
@@ -182,13 +191,15 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
   <p class="hint">称号は配信者のプロフィールに出ます。称号のボタンは、その称号がつく最低の%で計算します。</p>
 
   <h2>2. ギフトを選ぶ</h2>
-  <div class="search"><input id="q" type="search" placeholder="ギフト名・コイン数で探す" aria-label="ギフト名・コイン数で探す" autocomplete="off"></div>
+  <div class="search"><input id="q" type="search" placeholder="ギフト名・コイン数で探す" aria-label="ギフト名・コイン数で探す" autocomplete="off"><div class="picked-group" id="group-bar" hidden><span id="group-name"></span><button type="button" id="group-clear">コイン数を選び直す</button></div></div>
+  <div class="pick" id="pick" role="group" aria-label="コイン数から選ぶ"></div>
+  <p class="pick-all" id="pick-all">すべてのギフト</p>
   <ul class="gifts" id="gifts"></ul>
   <p class="empty" id="empty" hidden>見つかりません。下の「一覧にないギフト」にコイン数を入れてください。</p>
 
   <h2>一覧にないギフト</h2>
   <form class="field other" id="other"><label for="coins">コイン数</label><input id="coins" type="number" inputmode="numeric" min="1" max="1000000" step="1" required><button>足す</button></form>
-  <p class="hint">6〜15コインの言葉入りギフトなどは、コイン数を入れて計算できます。</p>
+  <p class="hint">一覧に見つからないギフトは、コイン数を入れて計算できます。</p>
 
   __CTA__
 
@@ -296,6 +307,35 @@ $('presets').append(...CONFIG.bonus_presets.map(p => {
   return b;
 }));
 let rows = [];
+// コイン数から選ぶボタン。分け方はギフト一覧ページ（ETERNAL- の colorsing-gift/build.py の GROUPS）と同じ
+const GROUPS = [
+  ['Sギフト', Array.from({ length: 15 }, (_, i) => [i + 1, i + 1])],
+  ['Mギフト', [[70, 99], [100, 199], [200, 299], [300, 499], [500, 699], [700, 989]]],
+  ['Lギフト', [[990, 1499], [1500, 1999], [2000, 2999], [3000, 3999], [4000, Infinity]]],
+];
+let group = null; // 選んでいる [下限, 上限]
+const inGroup = (coins, g) => coins >= g[0] && coins <= g[1];
+const groupLabel = ([lo, hi]) => lo === hi ? num(lo) : hi === Infinity ? num(lo) + '以上' : num(lo) + '〜' + num(hi);
+const groupCount = g => rows.filter(r => inGroup(r.coins, g)).length;
+function buildPick() {
+  $('pick').replaceChildren(...GROUPS.flatMap(([title, list]) => {
+    const box = el('div', list.length > 6 ? '' : 'wide');
+    box.append(...list.filter(groupCount).map(g => {
+      const b = el('button', '', groupLabel(g)), n = groupCount(g);
+      b.type = 'button';
+      b.setAttribute('aria-label', groupLabel(g) + 'コイン（' + n + '種類）');
+      b.append(el('small', '', n + '種類'));
+      b.onclick = () => { group = g; $('q').value = ''; filter(); toList(); };
+      return b;
+    }));
+    return box.children.length ? [el('p', '', title + '（コイン数）'), box] : [];
+  }));
+}
+// 検索欄を画面の一番上に合わせる（選んだギフトがすぐ下に並ぶ）
+function toList() {
+  const top = document.querySelector('.search').previousElementSibling;
+  window.scrollTo({ top: top.getBoundingClientRect().bottom + window.scrollY, behavior: 'instant' });
+}
 function buildRows(gifts) {
   rows = gifts.map(g => {
   const li = el('li'), b = el('button'), name = el('span', 'gname', g.name), kEl = el('span', 'gk');
@@ -306,15 +346,24 @@ function buildRows(gifts) {
   return { li, k: kEl, coins: g.coins, key: norm(g.name) };
 });
   $('gifts').replaceChildren(...rows.map(r => r.li));
+  buildPick();
 }
 buildRows(CONFIG.gifts);
 function filter() {
   const q = norm($('q').value);
   let hit = 0;
-  rows.forEach(r => { const ok = r.key.includes(q) || String(r.coins) === q; r.li.hidden = !ok; hit += ok; });
+  if (q) group = null; // 名前で探すときは、全部のギフトから探す
+  rows.forEach(r => {
+    const ok = group ? inGroup(r.coins, group) : r.key.includes(q) || String(r.coins) === q;
+    r.li.hidden = !ok; hit += ok;
+  });
+  $('pick').hidden = $('pick-all').hidden = !!(q || group);
+  $('group-bar').hidden = !group;
+  if (group) $('group-name').textContent = groupLabel(group) + 'コイン（' + hit + '種類）';
   $('empty').hidden = hit > 0;
 }
 $('q').oninput = filter;
+$('group-clear').onclick = () => { group = null; filter(); toList(); };
 $('bonus').oninput = e => setBonus(e.target.value, true);
 $('bonus').onchange = () => { $('bonus').value = bonus; };
 $('other').onsubmit = e => {
