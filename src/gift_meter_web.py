@@ -1,5 +1,5 @@
 """
-ギフト → Kメーター計算（/gift-meter）
+ギフスコ見える君（/gift-meter。ギフト → ライブスコア計算）
 
 リスナーがギフトを選ぶと、昇格戦メーター（ライブスコア）が何K増えるかの目安を出すページ。
 計算はすべてブラウザ側で行い、サーバーには何も保存しない。ログイン不要。
@@ -91,8 +91,8 @@ PAGE_HTML = r"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="カラーシングのギフトを選ぶと、ライブスコアが何K増えるかの目安がわかります。">
-<title>__TITLE__ | ETERNALd.c.t</title>
+<meta name="description" content="__TITLE__（ギフトライブスコア見える君）は、カラーシングのギフトを選ぶと、ライブスコアが何K増えるかの目安がわかるページです。">
+<title>__TITLE__｜ギフトでライブスコアは何K増える？ | ETERNALd.c.t</title>
 <style>
 :root { --pink: #e84d92; --pink-dark: #b92f72; --pink-light: #fdf1f7; --ink: #393436; --muted: #70696c; --line: #eadfe5; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -107,7 +107,8 @@ button { cursor: pointer; }
 .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
 header { background: var(--pink-light); padding: 22px 0 18px; }
 .brand { color: inherit; text-decoration: none; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
-h1 { font-size: 23px; line-height: 1.4; margin: 4px 0; }
+h1 { font-size: 27px; line-height: 1.4; margin: 4px 0; }
+header .lead { font-size: 16px; font-weight: 700; color: var(--ink); }
 header p { font-size: 14px; color: var(--muted); }
 h2 { font-size: 16px; margin: 22px 0 8px; }
 .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -163,7 +164,8 @@ input { padding: 10px 12px; border: 1px solid #b9a9b1; border-radius: 10px; back
 <body>
 <header><div class="wrap">
   <div class="brand">ETERNALd.c.t</div>
-  <h1>このギフトでライブスコアは何K増える？</h1>
+  <h1>__TITLE__</h1>
+  <p class="lead">このギフトでライブスコアは何K増える？</p>
   <p>推しボーナスを選んで、ギフトを押すだけ。何個でも足せます。</p>
 </div></header>
 
