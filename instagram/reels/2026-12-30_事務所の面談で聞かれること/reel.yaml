@@ -1,0 +1,24 @@
+# 動画のひな形（tools/reel_maker）に渡す台本。書き方は docs/apps/reel-maker.md
+design: tunnel
+scenes:
+  - {type: title, say: ["事務所の面談って、", 何を聞かれるの？], lines: [事務所の面談], hit: 何聞かれる？}
+  - {type: turn, jump: true, say: ["うちの面談は、面接より", 相談会に近いです], from: 面接, to: 相談会に近い}
+  - {type: point, say: [お聞きするのは, 主に3つ], lines: [面談で聞くこと, 主に3つ]}
+  - {type: number, say: [1つ目。, "今の状況。", 配信の経験や使える時間], n: 1, label: 今の状況, tags: [{text: 配信の経験, at: 2}, {text: 使える時間, at: 2.5}]}
+  - {type: number, say: [2つ目。, やってみたいこと], n: 2, label: やりたいこと}
+  - type: rows
+    say: ["歌を聴いてほしい、", 副業として続けたい]
+    items: [{text: 歌を聴いてほしい, at: 0}, {text: 副業で続けたい, at: 1}]
+    mark: ♪
+  - {type: number, say: [3つ目。, 不安なこと], n: 3, label: 不安なこと}
+  - {type: rows, say: ["顔出し、契約、", 続けられるかどうか], items: [{text: 顔出し, at: 0}, {text: 契約, at: 0.5}, {text: 続けられるか, at: 1}]}
+  - type: list
+    say: [この3つをメモしておくと、面談で話しやすくなります]
+    hide_caption: true
+    title: 面談の前にメモする3つ
+    items: [[今の状況, 配信の経験・使える時間], [やりたいこと, 配信で何をしてみたい？], [不安なこと, 顔出し・契約・続けられるか]]
+    save: 保存して面談の前に見る
+    notes: [ライバー相談は18歳以上の方が対象です, 配信にはiPhoneかiPadが必要です]
+  - {type: point, quiet: true, say: [条件の説明を聞いてから, 入るかどうか決められます], lines: [条件を聞いてから, 入るか決める]}
+  - {type: turn, quiet: true, say: ["ただ、面談とは別に", アプリの審査があります], from: 面談だけ, to: アプリの審査もある}
+  - {type: chat, say: [公式LINEで, 「ライバー相談」と, 送ってください], title: 公式LINEで相談, message: ライバー相談, note: 18歳以上の方が対象です}
