@@ -1,0 +1,27 @@
+# 動画のひな形（tools/reel_maker）に渡す台本。書き方は docs/apps/reel-maker.md
+design: window
+scenes:
+  - {type: title, say: ["年明けの事務、", まずAIに任せるのは3つ], lines: [年明けの事務, AIに任せる], hit: 3つ}
+  - {type: choices, jump: true, say: ["AIを使いたいけど、", 何から始めるか, 迷いますよね], items: [メール, 請求, 計画], label: 何から任せる？, q_at: 2}
+  - {type: number, say: [1つ目。, 新年のごあいさつ文], n: 1, label: ごあいさつ文, tags: [{text: 下書きだけ, at: 1.5}]}
+  - {type: turn, say: [下書きはAI。, 宛名と中身は人が確認], from: 下書きはAI, to: 確認は人}
+  - {type: number, say: [2つ目。, 入金のお願いの文面], n: 2, label: 入金のお願い, tags: [{text: 言い回しだけ, at: 1.5}]}
+  - type: rows
+    say: ["宛先、金額、期日は", 空欄のまま頼みます]
+    items: [{text: 宛先, at: 0}, {text: 金額, at: 0.4}, {text: 期日, at: 0.8}]
+    mark: "×"
+  - {type: number, say: [3つ目。, 今年の計画のたたき台], n: 3, label: 今年の計画, tags: [{text: たたき台まで, at: 1.5}]}
+  - {type: turn, say: [やりたいことを渡して, 決めるのは人です], from: 案を出すのはAI, to: 決めるのは人}
+  - type: list
+    say: [この一覧を保存して、仕事始めの日に見返してください]
+    hide_caption: true
+    title: AIに任せる3つ・人がやること
+    items: [[ごあいさつ文, 人は宛名と内容を確認], [入金のお願い, 人は宛先・金額・期日を記入], [今年の計画, 人は何をやるか決める]]
+    save: 保存して仕事始めに使う
+    notes: [取引先の名前・金額はAIに入れない, 送る前の確認は人]
+  - type: facts
+    quiet: true
+    say: [うちも投稿文の作成と, 面談予約の受付を, 自動化しています]
+    title: ETERNAL d.c.tの場合
+    cards: [{name: SNS投稿文, value: 自動生成, at: 0}, {name: 面談予約, value: 自動受付, at: 1}]
+  - {type: point, say: ["まずは1つ、", 下書きから試してみて], lines: [まずは1つ, 下書きから]}
